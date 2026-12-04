@@ -1,0 +1,33 @@
+# Python virtualenvs, caches, and local datasets
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+python/data/
+
+# Node dependencies and local tool markers
+node_modules/
+.diagram-design
+
+# Vivado / XSim temporary and generated build artifacts
+.Xil/
+xsim.dir/
+clockInfo.txt
+*.pb
+*.jou
+*.log
+*.str
+*.dcp
+*.wdb
+*.vcd
+vivado/proj_*/*.runs/
+vivado/proj_*/*.cache/
+vivado/proj_*/*.sim/
+vivado/proj_*/*.hw/
+vivado/proj_*/*.gen/
+vivado/proj_*/*.ip_user_files/
+vivado/proj_*/*.srcs/
+
+# OS metadata
+.DS_Store
+Thumbs.db

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INT8 Early-Exit CNN · Live X-Ray FPGA Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2318202c'/%3E%3Crect x='6' y='6' width='8' height='8' fill='%230f766e'/%3E%3Crect x='18' y='6' width='8' height='8' fill='%23ea7a16'/%3E%3Crect x='6' y='18' width='8' height='8' fill='%23f6c73c'/%3E%3Crect x='18' y='18' width='8' height='8' fill='%23ffffff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar" aria-label="Connection and Telemetry Controls">
+      <div class="topbar-head">
+        <div class="brand">
+          <h1>INT8 Early-Exit CNN · Live X-Ray Demo</h1>
+          <p class="subtitle">30th LSI Design Contest · 4-Class Animal Accelerator (Cat / Dog / Deer / Horse)</p>
+        </div>
+        <div class="status-cluster">
+          <span id="connBadge" class="badge badge-mock" role="status" aria-live="polite">MOCK MODE</span>
+          <span id="dataSourceBadge" class="badge badge-neutral">LOADING DATA</span>
+          <span id="pktStatsBadge" class="badge badge-mono">PKT 0 · ERR 0</span>
+        </div>
+      </div>
+
+      <div class="control-bar">
+        <div class="control-group">
+          <label class="field-inline" for="baudSelect">
+            <span class="field-label">UART Baud</span>
+            <select id="baudSelect" class="select-input" aria-label="RTL supported UART baud rate">
+              <option value="115200" selected>115200 (RTL)</option>
+            </select>
+          </label>
+          <button id="connectBtn" type="button" class="btn btn-primary">Connect FPGA</button>
+          <button id="sendFrameBtn" type="button" class="btn btn-secondary" disabled>Send Frame to FPGA</button>
+        </div>
+
+        <div class="control-group">
+          <label class="toggle-control" for="mockToggle">
+            <input id="mockToggle" type="checkbox" checked>
+            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+            <span class="toggle-text">Offline Mock Data</span>
+          </label>
+          <button id="autoPlayBtn" type="button" class="btn btn-secondary" aria-pressed="false">Start Auto-Play</button>
+          <button id="resetStatsBtn" type="button" class="btn btn-ghost">Reset Stats</button>
+        </div>
+      </div>
+
+      <div id="statusMessage" class="status-line" aria-live="polite">
+        Loading test dataset...
+      </div>
+    </header>
+
+    <section class="panel sample-section" aria-label="Test Frames and Custom Image Input">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <h2>Test Frames &amp; Live Photo Input</h2>
+          <span id="activeSampleMeta" class="meta-mono">Initializing...</span>
+        </div>
+        <div class="input-actions">
+          <input id="photoFileInput" type="file" accept="image/*" class="sr-only">
+          <button id="uploadPhotoBtn" type="button" class="btn btn-secondary btn-compact">Upload Photo</button>
+          <button id="webcamBtn" type="button" class="btn btn-secondary btn-compact" aria-expanded="false">Webcam Snapshot</button>
+          <button id="clearCustomBtn" type="button" class="btn btn-ghost btn-compact" hidden>Back to Test Frames</button>
+        </div>
+      </div>
+
+      <div id="webcamDrawer" class="webcam-drawer" hidden>
+        <div class="webcam-stage">
+          <video id="webcamVideo" autoplay playsinline muted></video>
+          <div class="webcam-crop-guide" aria-hidden="true"></div>
+        </div>
+        <div class="webcam-controls">
+          <div class="webcam-copy">
+            <strong>Live Camera Capture</strong>
+            <p class="meta-mono">Center square auto-crops and resizes to 32×32 RGB → INT8 [-128..127].</p>
+          </div>
+          <div class="webcam-btns">
+            <button id="captureSnapBtn" type="button" class="btn btn-primary btn-compact">Capture 32×32 Frame</button>
+            <button id="closeWebcamBtn" type="button" class="btn btn-ghost btn-compact">Close Camera</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="sampleGrid" class="sample-grid" role="listbox" aria-label="Test image samples"></div>
+    </section>
+
+    <main class="main-grid">
+      <section class="panel xray-panel" aria-label="Live X-Ray Visual Inspection">
+        <div class="panel-header">
+          <h2>Live X-Ray Spatial CAM</h2>
+          <div class="badge-group">
+            <span id="previewModeBadge" class="badge badge-warn" hidden>OFFLINE PREVIEW</span>
+            <span id="activeHeadBadge" class="badge badge-neutral">HEAD --</span>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <div id="inputDropCard" class="canvas-card drop-target" tabindex="0" aria-label="Input 32 by 32 RGB image. Drag and drop or click to upload a custom photo.">
+            <div class="canvas-bar">
+              <span id="inputCardTitle" class="canvas-title">Input 32×32 RGB</span>
+              <span id="int8StatsTag" class="meta-mono">INT8 [-128..127]</span>
+            </div>
+            <div class="canvas-well">
+              <canvas id="inputCanvas" width="256" height="256" aria-label="Input 32 by 32 RGB image upscaled to 256 by 256"></canvas>
+              <div class="drop-overlay" aria-hidden="true">Drop Photo → 32×32 INT8</div>
+            </div>
+            <div class="canvas-foot meta-mono">
+              <span id="inputFootNote">Drop any photo here · center-crop 32×32 RGB</span>
+            </div>
+          </div>
+
+          <div class="canvas-card">
+            <div class="canvas-bar">
+              <span id="camTitle" class="canvas-title">X-Ray CAM Overlay</span>
+              <span id="camModeTag" class="meta-mono">Bilinear · 62%</span>
+            </div>
+            <div class="canvas-well">
+              <canvas id="camCanvas" width="256" height="256" aria-label="Live Class Activation Map heatmap overlaid on input image"></canvas>
+            </div>
+            <div class="canvas-foot meta-mono">
+              <span id="camFootNote">Spatial activation weighted by active FC head</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="colormap-strip" aria-label="Thermal activation scale">
+          <span class="meta-mono">0.0</span>
+          <div class="colormap-bar" id="colormapBar"></div>
+          <span class="meta-mono">1.0</span>
+          <span id="camRangeReadout" class="meta-mono colormap-peak">Peak: --</span>
+        </div>
+
+        <div class="xray-controls">
+          <div class="xray-control-block">
+            <div class="control-label-row">
+              <label for="opacitySlider" class="field-label">Heatmap Opacity</label>
+              <span id="opacityValue" class="meta-mono">62%</span>
+            </div>
+            <input id="opacitySlider" type="range" min="0" max="100" value="62" class="range-input">
+          </div>
+
+          <div class="xray-control-block">
+            <span class="field-label">Class Inspector</span>
+            <div id="classInspector" class="segmented" role="group" aria-label="CAM class selector">
+              <button type="button" class="seg-btn is-active" data-cls="pred">Pred</button>
+              <button type="button" class="seg-btn" data-cls="0">Cat</button>
+              <button type="button" class="seg-btn" data-cls="1">Dog</button>
+              <button type="button" class="seg-btn" data-cls="2">Deer</button>
+              <button type="button" class="seg-btn" data-cls="3">Horse</button>
+            </div>
+          </div>
+
+          <div class="xray-control-block xray-grid-toggle">
+            <span class="field-label">Spatial Resolution</span>
+            <label class="toggle-control" for="rawGridToggle">
+              <input id="rawGridToggle" type="checkbox">
+              <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Raw 8×8 Grid</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="stress-block" aria-label="Live Input Stress Test Controls">
+          <div class="margin-header">
+            <span class="field-label">Live Stress-Test Perturbation</span>
+            <span id="stressSummary" class="meta-mono">Clean Input (Bit-Exact)</span>
+          </div>
+          <div class="stress-row">
+            <div class="stress-pills" role="group" aria-label="Perturbation toggles">
+              <button id="stressNoiseBtn" type="button" class="pill-btn" aria-pressed="false">Gaussian Noise</button>
+              <button id="stressBlurBtn" type="button" class="pill-btn" aria-pressed="false">Box Blur</button>
+              <button id="stressOccludeBtn" type="button" class="pill-btn" aria-pressed="false">Occlusion Patch</button>
+            </div>
+            <div class="stress-right">
+              <div id="stressStrengthGroup" class="segmented segmented-3" role="group" aria-label="Stress perturbation strength">
+                <button type="button" class="seg-btn" data-strength="low">Low</button>
+                <button type="button" class="seg-btn is-active" data-strength="med">Med</button>
+                <button type="button" class="seg-btn" data-strength="high">High</button>
+              </div>
+              <button id="stressRerollBtn" type="button" class="btn btn-ghost btn-compact" title="Generate new noise seed">Re-seed</button>
+              <button id="stressResetBtn" type="button" class="btn btn-ghost btn-compact">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pipeline-block" aria-label="Active CNN Layer Pipeline">
+          <div class="margin-header">
+            <span class="field-label">Active Hardware Execution Path</span>
+            <span id="pipelineSummary" class="meta-mono">--</span>
+          </div>
+          <div id="pipelineStages" class="pipeline-stages"></div>
+        </div>
+      </section>
+
+      <div class="right-column">
+        <section class="panel pred-panel" aria-label="Prediction and Early-Exit Telemetry">
+          <div class="panel-header">
+            <h2>Prediction &amp; Execution Path</h2>
+            <span id="truthMatchBadge" class="badge badge-neutral">PENDING</span>
+          </div>
+
+          <div class="pred-hero">
+            <div class="pred-class-block">
+              <span class="kpi-label">Predicted Class</span>
+              <div id="predClassName" class="pred-class-value">--</div>
+            </div>
+            <div id="pathIndicator" class="path-indicator path-fast">
+              <span id="pathMainLabel" class="path-main">--</span>
+              <span id="pathSubLabel" class="path-sub">--</span>
+            </div>
+          </div>
+
+          <div class="margin-block">
+            <div class="margin-header">
+              <span class="field-label">Top-2 Logit Margin vs Threshold</span>
+              <span id="marginReadout" class="meta-mono">-- / THR --</span>
+            </div>
+            <div class="margin-track" aria-hidden="true">
+              <div id="marginFill" class="margin-fill"></div>
+              <div id="thresholdMarker" class="threshold-marker"></div>
+            </div>
+            <div class="margin-footer">
+              <span id="marginDecision" class="meta-mono">--</span>
+              <span id="thresholdValTag" class="meta-mono">EE_THR = --</span>
+            </div>
+
+            <div class="threshold-control">
+              <div class="control-label-row">
+                <label for="thresholdSlider" class="field-label">Live Early-Exit Threshold (Pareto Tuning)</label>
+                <span id="thrCmdBadge" class="meta-mono">UART CMD READY</span>
+              </div>
+              <div class="threshold-slider-row">
+                <input id="thresholdSlider" type="range" min="0" max="64" step="1" value="6" class="range-input">
+                <span id="thresholdSliderVal" class="thr-pill meta-mono">6</span>
+              </div>
+              <div class="threshold-presets">
+                <button id="thrFastPresetBtn" type="button" class="btn-mini">Fast (0)</button>
+                <button id="thrDefaultPresetBtn" type="button" class="btn-mini">Trained Default</button>
+                <button id="thrDeepPresetBtn" type="button" class="btn-mini">Deep Only (32767)</button>
+                <span id="paretoReadout" class="meta-mono pareto-tag">Pareto: --</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="logits-block">
+            <div class="logits-header">
+              <span class="field-label">INT16 Class Logits</span>
+              <span class="meta-mono">Signed 16-bit LE</span>
+            </div>
+            <div id="logitChart" class="logit-chart"></div>
+          </div>
+        </section>
+
+        <section class="panel perf-panel" aria-label="Live Clock-Cycle Speedup Counter">
+          <div class="panel-header">
+            <h2>Clock-Cycle Speedup Counter</h2>
+            <select id="clockRateSelect" class="select-input select-compact" aria-label="Target FPGA clock frequency">
+              <option value="125000000" selected>125 MHz (Zybo Z7-10)</option>
+              <option value="100000000">100 MHz (ZERO7 S7)</option>
+            </select>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Inference Cycles</span>
+              <div id="cycleCountVal" class="kpi-value">--</div>
+              <span class="kpi-unit">clock cycles</span>
+            </div>
+            <div class="kpi-card">
+              <span id="latencyLabel" class="kpi-label">Latency</span>
+              <div id="latencyMsVal" class="kpi-value">--</div>
+              <span class="kpi-unit">ms / frame</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Instant Speedup</span>
+              <div id="instSpeedupVal" class="kpi-value">--</div>
+              <span id="baselineLabel" class="kpi-unit">vs Deep baseline</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Running Avg Speedup</span>
+              <div id="avgSpeedupVal" class="kpi-value">--</div>
+              <span id="streamCountLabel" class="kpi-unit">0 frames</span>
+            </div>
+          </div>
+
+          <div class="ratio-block">
+            <div class="margin-header">
+              <span class="field-label">Fast-Exit Ratio</span>
+              <span id="exitRatioText" class="meta-mono">0.0% (0 / 0)</span>
+            </div>
+            <div class="ratio-track" aria-hidden="true">
+              <div id="exitRatioFill" class="ratio-fill"></div>
+            </div>
+          </div>
+
+          <div id="protocolTelemetry" class="proto-strip meta-mono">
+            Waiting for decoded telemetry packet...
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="hw-footer" aria-label="Hardware Portability Constraints">
+      <div class="hw-item">
+        <span class="hw-key">PL-Only Targets</span>
+        <span id="hwTargetsVal" class="hw-val">AMD Spartan-7 ZERO7 (xc7s25csga225-1) · Zybo Z7-10 (xc7z010clg400-1)</span>
+      </div>
+      <div class="hw-item">
+        <span class="hw-key">Compute Engine</span>
+        <span id="hwDspVal" class="hw-val">16 Dual-INT8 DSP48E1 (32 MAC/cyc · 20% cap · WP486)</span>
+      </div>
+      <div class="hw-item">
+        <span class="hw-key">Memory Budget</span>
+        <span id="hwBramVal" class="hw-val">34.5 BRAM36 (155.25 KB · 76.7% S7-25 / 57.5% Z7-10)</span>
+      </div>
+      <div class="hw-item">
+        <span class="hw-key">UART Protocol</span>
+        <span id="hwUartVal" class="hw-val">IMG 0x5AA5 + 3,072B · THR 0x5AB5 + i16 · RX 0xAA55 + 2,065B</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

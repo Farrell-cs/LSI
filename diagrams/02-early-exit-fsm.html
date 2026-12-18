@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Early-Exit Controller FSM · State Machine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:       #f7f7f4;
+      --color-paper-2:     #ecece8;
+      --color-ink:         #2b2b2b;
+      --color-muted:       #4a4a4a;
+      --color-soft:        #5c5c5c;
+      --color-accent:      #111111;
+      --color-accent-tint: rgba(17,17,17,0.08);
+      --font-sans:         'Geist', system-ui, sans-serif;
+      --font-serif:        'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:         'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1248px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">State Machine · Phase 4 Control Path</p>
+    <h1>Early-Exit Controller FSM</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1248 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="early-exit-fsm-title early-exit-fsm-desc">
+        <title id="early-exit-fsm-title">Early-Exit Controller FSM</title>
+        <desc id="early-exit-fsm-desc">Finite state machine of the 6-layer early-exit CNN controller transitioning from IDLE through CONV1 and CONV2..3 to the focal HEAD_EE decision state with runtime threshold register, branching either directly to 2,065-byte STREAM on high margin or through deep CONV4..6 and HEAD_DP before completion.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a4a4a"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#111111"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#111111"/></marker>
+        </defs>
+
+        <!-- Clean print paper background -->
+        <rect width="100%" height="100%" fill="#f7f7f4"/>
+
+        <!-- Zone: Deep Path (drawn before transitions and states) -->
+        <rect x="648" y="196" width="368" height="124" rx="8" fill="rgba(43,43,43,0.02)" stroke="rgba(26,26,26,0.12)" stroke-width="0.8"/>
+        <rect x="784" y="200" width="112" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="840" y="209" fill="#5c5c5c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">DEEP PATH (8X8)</text>
+
+        <!-- Transitions (drawn before labels and states) -->
+        <!-- 1. Start dot -> IDLE -->
+        <line x1="46" y1="96" x2="72" y2="96" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 2. IDLE -> CONV1 -->
+        <line x1="180" y1="96" x2="244" y2="96" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 3. CONV1 -> CONV2+POOL -->
+        <line x1="380" y1="96" x2="444" y2="96" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 4. CONV2+POOL -> HEAD_EE -->
+        <line x1="588" y1="96" x2="652" y2="96" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 5. HEAD_EE -> STREAM (Fast Exit, focal heavy ink) -->
+        <line x1="816" y1="80" x2="1048" y2="80" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+        <!-- 6. HEAD_EE -> CONV3..5 (Deep Path branch) -->
+        <line x1="734" y1="136" x2="734" y2="228" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 7. CONV3..5 -> HEAD_DP -->
+        <line x1="804" y1="268" x2="868" y2="268" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 8. HEAD_DP -> STREAM (orthogonal L-path, r=8) -->
+        <path d="M 934,228 V 120 Q 934,112 942,112 H 1048" fill="none" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 9. STREAM -> DONE -->
+        <line x1="1114" y1="136" x2="1114" y2="228" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 10. DONE -> IDLE (next-frame return loop, dashed orthogonal r=8) -->
+        <path d="M 1114,304 V 340 Q 1114,348 1106,348 H 134 Q 126,348 126,340 V 136" fill="none" stroke="#4a4a4a" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+        <!-- 11. DONE -> End ring -->
+        <line x1="1180" y1="268" x2="1208" y2="268" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Transition labels (opaque paper mask, 8px gap from stroke) -->
+        <rect x="190" y="76" width="44" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="212" y="85" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">IMG_RX</text>
+
+        <rect x="386" y="76" width="52" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="412" y="85" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">L1_DONE</text>
+
+        <rect x="594" y="76" width="52" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="620" y="85" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">L3_DONE</text>
+
+        <rect x="888" y="60" width="88" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="932" y="69" fill="#111111" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">FAST: M&gt;=THR</text>
+
+        <rect x="646" y="156" width="80" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="686" y="165" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DEEP: M&lt;THR</text>
+
+        <rect x="810" y="248" width="52" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="836" y="257" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">L6_DONE</text>
+
+        <rect x="942" y="156" width="52" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="968" y="165" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DP_DONE</text>
+
+        <rect x="1122" y="176" width="52" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="1148" y="185" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TX_DONE</text>
+
+        <rect x="380" y="328" width="68" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="414" y="337" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NEXT FRAME</text>
+
+        <!-- Start dot (filled ink) -->
+        <circle cx="40" cy="96" r="6" fill="#2b2b2b"/>
+
+        <!-- State 1: IDLE -->
+        <rect x="72" y="56" width="108" height="80" rx="8" fill="#f7f7f4"/>
+        <rect x="72" y="56" width="108" height="80" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+        <rect x="80" y="64" width="40" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
+        <text x="100" y="73" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STATE</text>
+        <text x="126" y="100" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">IDLE</text>
+        <text x="126" y="118" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">IMG / THR RX</text>
+
+        <!-- State 2: CONV1 -->
+        <rect x="244" y="56" width="136" height="80" rx="8" fill="#f7f7f4"/>
+        <rect x="244" y="56" width="136" height="80" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+        <rect x="252" y="64" width="40" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
+        <text x="272" y="73" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STATE</text>
+        <text x="312" y="100" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CONV1+POOL</text>
+        <text x="312" y="118" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">32-&gt;16 · 32ch</text>
+
+        <!-- State 3: CONV2+3 -->
+        <rect x="444" y="56" width="144" height="80" rx="8" fill="#f7f7f4"/>
+        <rect x="444" y="56" width="144" height="80" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+        <rect x="452" y="64" width="40" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
+        <text x="472" y="73" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STATE</text>
+        <text x="516" y="100" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CONV2+3</text>
+        <text x="516" y="118" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">16-&gt;8-&gt;8 · 32ch</text>
+
+        <!-- State 4: HEAD_EE (focal decision state) -->
+        <rect x="652" y="56" width="164" height="80" rx="8" fill="#f7f7f4"/>
+        <rect x="652" y="56" width="164" height="80" rx="8" fill="rgba(17,17,17,0.08)" stroke="#111111" stroke-width="1.6"/>
+        <rect x="660" y="64" width="44" height="12" rx="2" fill="transparent" stroke="rgba(17,17,17,0.50)" stroke-width="0.8"/>
+        <text x="682" y="73" fill="#111111" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DECIDE</text>
+        <text x="734" y="100" fill="#111111" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">HEAD_EE</text>
+        <text x="734" y="118" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">[margin &gt;= reg_THR]</text>
+
+        <!-- State 5: CONV4..6 (deep path) -->
+        <rect x="664" y="228" width="140" height="76" rx="8" fill="#f7f7f4"/>
+        <rect x="664" y="228" width="140" height="76" rx="8" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
+        <rect x="672" y="236" width="36" height="12" rx="2" fill="transparent" stroke="rgba(74,74,74,0.45)" stroke-width="0.8"/>
+        <text x="690" y="245" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DEEP</text>
+        <text x="734" y="272" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CONV4..6</text>
+        <text x="734" y="288" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">8x8 · 64-&gt;64-&gt;32</text>
+
+        <!-- State 6: HEAD_DP (deep path) -->
+        <rect x="868" y="228" width="132" height="76" rx="8" fill="#f7f7f4"/>
+        <rect x="868" y="228" width="132" height="76" rx="8" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
+        <rect x="876" y="236" width="36" height="12" rx="2" fill="transparent" stroke="rgba(74,74,74,0.45)" stroke-width="0.8"/>
+        <text x="894" y="245" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DEEP</text>
+        <text x="934" y="272" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">HEAD_DP</text>
+        <text x="934" y="288" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GAP + FC(32-&gt;4)</text>
+
+        <!-- State 7: STREAM -->
+        <rect x="1048" y="56" width="132" height="80" rx="8" fill="#f7f7f4"/>
+        <rect x="1048" y="56" width="132" height="80" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+        <rect x="1056" y="64" width="40" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
+        <text x="1076" y="73" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STATE</text>
+        <text x="1114" y="100" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">STREAM</text>
+        <text x="1114" y="118" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2,065B (8x8x32)</text>
+
+        <!-- State 8: DONE -->
+        <rect x="1048" y="228" width="132" height="76" rx="8" fill="#f7f7f4"/>
+        <rect x="1048" y="228" width="132" height="76" rx="8" fill="rgba(74,74,74,0.10)" stroke="#5c5c5c" stroke-width="1"/>
+        <rect x="1056" y="236" width="40" height="12" rx="2" fill="transparent" stroke="rgba(92,92,92,0.45)" stroke-width="0.8"/>
+        <text x="1076" y="245" fill="#5c5c5c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STATE</text>
+        <text x="1114" y="272" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">DONE</text>
+        <text x="1114" y="288" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">frame complete</text>
+
+        <!-- End ring dot -->
+        <circle cx="1216" cy="268" r="8" fill="none" stroke="#2b2b2b" stroke-width="1"/>
+        <circle cx="1216" cy="268" r="5" fill="#2b2b2b"/>
+
+        <!-- Legend strip -->
+        <line x1="32" y1="372" x2="1216" y2="372" stroke="rgba(26,26,26,0.12)" stroke-width="0.8"/>
+        <text x="32" y="388" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+
+        <rect x="32" y="404" width="14" height="10" rx="2" fill="rgba(17,17,17,0.08)" stroke="#111111" stroke-width="1.4"/>
+        <text x="52" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Focal early-exit decision</text>
+
+        <rect x="208" y="404" width="14" height="10" rx="2" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+        <text x="228" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Shared trunk state</text>
+
+        <rect x="364" y="404" width="14" height="10" rx="2" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
+        <text x="384" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Deep-path state</text>
+
+        <rect x="504" y="404" width="14" height="10" rx="2" fill="rgba(74,74,74,0.10)" stroke="#5c5c5c" stroke-width="1"/>
+        <text x="524" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Completion state</text>
+
+        <line x1="652" y1="410" x2="680" y2="410" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <text x="688" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Fast exit path</text>
+
+        <line x1="800" y1="410" x2="828" y2="410" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="836" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Standard transition</text>
+
+        <line x1="976" y1="410" x2="1004" y2="410" stroke="#4a4a4a" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <text x="1012" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Next-frame return</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

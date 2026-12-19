@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>30th LSI Design Contest — INT8 Early-Exit CNN with Live X-Ray CAM</title>
+
+  <!-- Distinctive bold Google Fonts (Syne + IBM Plex Sans + IBM Plex Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===========================================
+       THEME TOKENS — OBSIDIAN GRAPHITE & SILICON TEAL
+       Edit these variables to restyle the entire deck
+       =========================================== */
+    :root {
+      --stage-bg: #09090b;
+      --slide-bg: #ffffff;
+      --dark-bg: #141416;
+      --surface: #f4f4f5;
+      --ink: #141416;
+      --ink-soft: #3f3f46;
+      --muted: #52525b;
+      --border: #27272a;
+      --border-soft: #d4d4d8;
+      --teal: #0f766e;
+      --teal-bright: #14b8a6;
+      --teal-tint: #ccfbf1;
+      --copper: #b45309;
+      --copper-tint: #fef3c7;
+
+      --font-display: "Syne", sans-serif;
+      --font-body: "IBM Plex Sans", sans-serif;
+      --font-mono: "IBM Plex Mono", monospace;
+
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --duration-normal: 0.55s;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* ===========================================
+       FIXED 16:9 STAGE: MANDATORY BASE STYLES
+       (Full contents of viewport-base.css)
+       =========================================== */
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--stage-bg, #000);
+      font-family: var(--font-body);
+      color: var(--ink);
+    }
+
+    .deck-viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: var(--stage-bg, #000);
+    }
+
+    .deck-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      transform-origin: 0 0;
+      background: var(--slide-bg, #fff);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      display: block;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      background: var(--slide-bg, #fff);
+    }
+
+    .slide.active,
+    .slide.visible {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 1;
+    }
+
+    img,
+    video,
+    canvas,
+    svg {
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    .deck-controls {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 1000;
+    }
+
+    @media print {
+      html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+      .deck-viewport { position: static; overflow: visible; background: #fff; }
+      .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+      .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+      }
+      .slide:last-child { break-after: auto; page-break-after: auto; }
+      .deck-controls, .edit-dock, .notes-drawer { display: none !important; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+      }
+    }
+
+    /* ===========================================
+       SLIDE ANIMATIONS
+       =========================================== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity var(--duration-normal) var(--ease-out-expo),
+                  transform var(--duration-normal) var(--ease-out-expo);
+    }
+
+    .slide.visible .reveal {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .d1 { transition-delay: 0.03s; }
+    .d2 { transition-delay: 0.08s; }
+    .d3 { transition-delay: 0.13s; }
+    .d4 { transition-delay: 0.18s; }
+
+    /* ===========================================
+       LAYOUT SYSTEM (FIXED 1920x1080 COORDINATES)
+       =========================================== */
+    .slide-inner {
+      width: 1920px;
+      height: 1080px;
+      padding: 68px 96px 56px 96px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .slide--dark {
+      background: var(--dark-bg);
+      color: #ffffff;
+      background-image:
+        radial-gradient(circle at 86% 18%, rgba(20, 184, 166, 0.14), transparent 44%),
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 14px;
+    }
+
+    .slide--dark .eyebrow { color: var(--teal-bright); }
+
+    h1.hero-title {
+      font-family: var(--font-display);
+      font-size: 72px;
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      max-width: 1620px;
+      margin-bottom: 28px;
+    }
+
+    h2.action-title {
+      font-family: var(--font-display);
+      font-size: 37px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin-bottom: 28px;
+      max-width: 1720px;
+    }
+
+    .slide--dark h2.action-title { color: #ffffff; }
+
+    .subtitle {
+      font-size: 28px;
+      line-height: 1.45;
+      color: #d4d4d8;
+      max-width: 1460px;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      min-height: 0;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 64px;
+      align-items: start;
+    }
+
+    .fig-left {
+      display: grid;
+      grid-template-columns: 1080px 1fr;
+      gap: 56px;
+      align-items: start;
+    }
+
+    .col-heading {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 22px;
+      color: var(--teal);
+    }
+
+    .col-heading--copper { color: var(--copper); }
+
+    ul.clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    ul.clean-list li {
+      font-size: 30px;
+      line-height: 1.42;
+      color: var(--ink);
+      padding-left: 28px;
+      position: relative;
+    }
+
+    ul.clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15px;
+      width: 11px;
+      height: 11px;
+      background: var(--teal);
+    }
+
+    .clean-list--copper li::before { background: var(--copper); }
+    .clean-list--light li { color: #f4f4f5; font-size: 30px; }
+    .clean-list--light li::before { background: var(--teal-bright); }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px;
+      margin-top: 64px;
+    }
+
+    .stat-card {
+      background: #202024;
+      border: 2px solid #3f3f46;
+      border-radius: 10px;
+      padding: 28px 30px;
+    }
+
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 42px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.08;
+      white-space: nowrap;
+    }
+
+    .stat-val--teal { color: var(--teal-bright); }
+
+    .stat-lbl {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      color: #a1a1aa;
+      margin-top: 10px;
+    }
+
+    .rq-box {
+      background: var(--surface);
+      border: 3px solid var(--teal);
+      border-radius: 12px;
+      padding: 40px 52px;
+      font-family: var(--font-display);
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+      margin-bottom: 44px;
+    }
+
+    /* ===========================================
+       HIGH-CONTRAST TABLES (BOLD BORDERS & HEADERS)
+       =========================================== */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 2.5px solid var(--border);
+      font-size: 23px;
+      background: #ffffff;
+    }
+
+    table.data-table th {
+      background: var(--ink);
+      color: #ffffff;
+      font-family: var(--font-body);
+      font-weight: 700;
+      text-align: left;
+      padding: 15px 18px;
+      border: 2px solid var(--border);
+    }
+
+    table.data-table td {
+      padding: 13px 18px;
+      border: 2px solid #52525b;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    table.data-table tbody tr:nth-child(even) td {
+      background: #f4f4f5;
+    }
+
+    table.data-table tbody tr.row-teal td {
+      background: var(--teal-tint);
+      color: #064e3b;
+      font-weight: 700;
+    }
+
+    table.data-table tbody tr.row-teal:nth-child(even) td {
+      background: #e6fffa;
+    }
+
+    table.data-table tbody tr.row-copper td {
+      background: var(--copper-tint);
+      color: #78350f;
+      font-weight: 700;
+    }
+
+    table.data-table tbody tr.row-copper:nth-child(even) td {
+      background: #fffbeb;
+    }
+
+    .num {
+      font-family: var(--font-mono);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .table-compact { font-size: 20px; }
+    .table-compact th { padding: 11px 14px; }
+    .table-compact td { padding: 9px 14px; }
+
+    /* ===========================================
+       DIAGRAM & CHART FRAMES
+       =========================================== */
+    .figure-frame {
+      background: #ffffff;
+      border: 2.5px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .figure-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .badge-callout {
+      display: inline-block;
+      background: var(--teal-tint);
+      border: 2.5px solid var(--teal);
+      color: #064e3b;
+      font-family: var(--font-mono);
+      font-size: 21px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 8px;
+    }
+
+    .slide-footer {
+      margin-top: auto;
+      padding-top: 18px;
+      border-top: 1.5px solid var(--border-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 19px;
+      color: var(--muted);
+    }
+
+    .slide--dark .slide-footer {
+      border-top-color: #27272a;
+      color: #a1a1aa;
+    }
+
+    /* ===========================================
+       PRESENTATION CHROME (OUTSIDE SLIDE STAGE)
+       =========================================== */
+    .deck-controls {
+      top: 12px;
+      right: 12px;
+      left: auto;
+      bottom: auto;
+      transform: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(20, 20, 22, 0.88);
+      border: 1px solid #3f3f46;
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      backdrop-filter: blur(8px);
+    }
+
+    .deck-controls span { white-space: nowrap; }
+
+    .deck-controls button {
+      background: #27272a;
+      color: #ffffff;
+      border: 1px solid #52525b;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .deck-controls button:hover { background: var(--teal); border-color: var(--teal-bright); }
+    .deck-controls button.active { background: var(--teal); border-color: var(--teal-bright); }
+
+    .progress-rail {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      z-index: 1001;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--teal-bright);
+      transition: width 0.25s ease;
+    }
+
+    .notes-drawer {
+      position: fixed;
+      right: 20px;
+      bottom: 76px;
+      width: 460px;
+      max-height: 240px;
+      overflow-y: auto;
+      background: rgba(20, 20, 22, 0.96);
+      color: #f4f4f5;
+      border: 1.5px solid var(--teal-bright);
+      border-radius: 10px;
+      padding: 16px 20px;
+      font-size: 14px;
+      line-height: 1.55;
+      z-index: 1002;
+      display: none;
+    }
+
+    .notes-drawer.open { display: block; }
+    .notes-drawer strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--teal-bright);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    [contenteditable="true"] {
+      outline: 2px dashed var(--teal-bright);
+      outline-offset: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="deck-viewport">
+    <main class="deck-stage" id="deckStage">
+
+      <!-- ===========================================
+           SLIDE 1: TITLE (01 / 10)
+           =========================================== -->
+      <section class="slide slide--dark active" data-notes="[0:00-0:45] Introduce our 30th LSI Design Contest entry: a pure-PL 6-layer INT8 Early-Exit CNN with Xilinx WP486 Dual-INT8 DSP packing and real-time spatial CAM. Call out our four verified metrics: 86.48% full CIFAR-4 accuracy (0% drop), 1.92x fast-exit speedup, 32 MAC lanes in just 16 DSP48E1 slices, and post-route 125 MHz timing closure at 0.293 W.">
+        <div class="slide-inner">
+          <div class="eyebrow reveal d1">30th LSI Design Contest in Hokkaido · 10-Slide Finalist Deck</div>
+          <h1 class="hero-title reveal d2">Pure-PL INT8 Early-Exit CNN Hits 86.5% Accuracy and 1.92× Speedup with Live CAM on 7-Series FPGAs</h1>
+          <p class="subtitle reveal d3">6-Layer Dual-INT8 (WP486) 4-Class Animal Accelerator (Cat, Dog, Deer, Horse) · Targeting AMD Spartan-7 ZERO7 (xc7s25csga225-1) &amp; Digilent Zybo Z7-10 (xc7z010clg400-1)</p>
+          <div class="stat-row reveal d4">
+            <div class="stat-card">
+              <div class="stat-val">86.48%</div>
+              <div class="stat-lbl">CIFAR-4 4k · 74.7% STL-10</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val stat-val--teal">1.92×</div>
+              <div class="stat-lbl">Fast Exit · 51.0% exit rate</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val">16 DSPs</div>
+              <div class="stat-lbl">32 MAC/cyc WP486 (20% cap)</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val">125 MHz</div>
+              <div class="stat-lbl">+0.170 ns WNS · 0.293 W</div>
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>Farrell · Hardware-Software Co-Design · 30th LSI Design Contest</span>
+            <span>01 / 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 2: MOTIVATION, CONSTRAINTS & THESIS (02 / 10)
+           =========================================== -->
+      <section class="slide" data-notes="[0:45-1:40] Frame the problem and solution cleanly. Standard CNNs waste cycles on clear images, Spartan-7 ZERO7 has hard silicon caps and no ARM core, and contest day uses unseen real photos. Our express-lane design packs 32 MACs into 16 DSPs, exits clear frames early with an integer margin check, and streams a unified 8x8x32 CAM map from both paths.">
+        <div class="slide-inner">
+          <div class="eyebrow reveal d1">01 · Motivation &amp; Design Thesis</div>
+          <h2 class="action-title reveal d2">Entry-level Spartan-7 FPGAs force a tight trade-off between speed, accuracy, and live explainability</h2>
+          <div class="slide-body reveal d3">
+            <div class="two-col" style="margin-bottom: 36px;">
+              <div>
+                <div class="col-heading col-heading--copper">Contest Constraints &amp; Bottlenecks</div>
+                <ul class="clean-list clean-list--copper" style="gap: 18px;">
+                  <li style="font-size: 26px;"><strong>Rigid static depth:</strong> standard CNNs spend full compute on easy and hard frames alike (Teerapittayanon et al., 2016).</li>
+                  <li style="font-size: 26px;"><strong>Strict XC7S25 ceiling:</strong> ≤ 14,600 LUTs, ≤ 80 DSP48E1, ≤ 45 BRAM36 (202.5 KB), and zero ARM PS offload.</li>
+                  <li style="font-size: 26px;"><strong>Unseen contest-day photos:</strong> models must generalize beyond CIFAR-10 and expose where the network looks.</li>
+                </ul>
+              </div>
+              <div>
+                <div class="col-heading">Our Pure-PL Express-Lane Solution</div>
+                <ul class="clean-list" style="gap: 18px;">
+                  <li style="font-size: 26px;"><strong>WP486 Dual-INT8 DSPs:</strong> pack 32 INT8 MAC lanes into 16 DSP48E1 slices (2.0 MAC/DSP, 20% cap).</li>
+                  <li style="font-size: 26px;"><strong>Zero-float exit gate:</strong> integer top-2 logit margin (<code>top1 − top2 ≥ THR</code>) tunable live over UART.</li>
+                  <li style="font-size: 26px;"><strong>Unified 8×8×32 CAM bus:</strong> Fast Exit and Deep Path share one GAP+FC head and one 2,065-byte UART streamer.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="rq-box" style="padding: 26px 38px; font-size: 27px; margin-bottom: 0;">
+              Airport Express Lane Analogy: Clear animal photos exit right after Conv3 with 97.0% precision on CIFAR-4, while ambiguous photos continue through Conv4–6 — yet both emit the exact same 8×8×32 CAM grid.
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>Sources: Teerapittayanon et al. (ICPR 2016); Zhou et al. (CVPR 2016); Xilinx WP486 (2017); AMD DS180.</span>
+            <span>02 / 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 3: 6-LAYER INT8 QAT ARCHITECTURE (03 / 10)
+           =========================================== -->
+      <section class="slide" data-notes="[1:40-2:40] Walk through the 6-layer INT8 architecture. Every output channel count is a multiple of 32 for 100% 32-lane MAC utilization. Both Conv3 (Fast Exit) and Conv6 (Deep Path) produce an 8x8x32 feature tensor. Training uses strictly public CIFAR-10 and STL-10 animal splits with zero test leakage.">
+        <div class="slide-inner">
+          <div class="eyebrow reveal d1">02 · Methods — Quantized Model</div>
+          <h2 class="action-title reveal d2">Six-layer power-of-two QAT fits 91.1 KB of INT8 weights with unified 8×8×32 spatial CAM</h2>
+          <div class="slide-body fig-left reveal d3">
+            <div>
+              <table class="data-table table-compact">
+                <thead>
+                  <tr>
+                    <th>Stage</th>
+                    <th>Output</th>
+                    <th>Config</th>
+                    <th class="num">Weights</th>
+                    <th class="num">Shift</th>
+                    <th>Path</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Conv1 + Pool</strong></td><td>16×16×32</td><td>3×3, s=1, Max 2×2</td><td class="num">864 B</td><td class="num">&gt;&gt; 7</td><td>Trunk</td></tr>
+                  <tr><td><strong>Conv2 + Pool</strong></td><td>8×8×32</td><td>3×3, s=1, Max 2×2</td><td class="num">9,216 B</td><td class="num">&gt;&gt; 6</td><td>Trunk</td></tr>
+                  <tr><td><strong>Conv3</strong></td><td>8×8×32</td><td>3×3, s=1, pad=1</td><td class="num">9,216 B</td><td class="num">&gt;&gt; 8</td><td>Trunk</td></tr>
+                  <tr class="row-teal"><td>EE Head (Gate)</td><td>4 logits</td><td>GAP(&gt;&gt;6) + 32×4</td><td class="num">128 B</td><td class="num">&gt;&gt; 5</td><td>Fast Exit</td></tr>
+                  <tr><td><strong>Conv4 / 5 / 6</strong></td><td>8×8×64→64→32</td><td>3×3, s=1, pad=1</td><td class="num">73,728 B</td><td class="num">6 / 8 / 9</td><td>Deep Only</td></tr>
+                  <tr class="row-copper"><td>Deep Head</td><td>4 logits</td><td>GAP(&gt;&gt;6) + 32×4</td><td class="num">128 B</td><td class="num">&gt;&gt; 5</td><td>Deep Out</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <div class="col-heading">Public-Only QAT Pipeline</div>
+              <ul class="clean-list" style="gap: 20px;">
+                <li style="font-size: 26px;"><strong>Strictly public splits:</strong> CIFAR-4 (19k train / 1k val / 4k test) + STL-10 real photos (1.8k / 0.2k / 3.2k, downscaled to 32×32).</li>
+                <li style="font-size: 26px;"><strong>Zero test leakage:</strong> QAT checkpoint &amp; <code>THR = 34</code> selected strictly on train-carved validation.</li>
+                <li style="font-size: 26px;"><strong>100% integer math:</strong> BatchNorm folded; 120 FP32 + 40 QAT epochs; power-of-2 shifts + <code>FC &gt;&gt; 5</code>.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>Total footprint: 93,024 B conv (2,907 × 256-bit ROM words) + 256 B FC = 93,280 B (91.1 KB) + 256 INT32 biases.</span>
+            <span>03 / 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 4: PL MICROARCHITECTURE & WP486 DATAFLOW (04 / 10)
+           =========================================== -->
+      <section class="slide" data-notes="[2:40-3:45] Explain the top-level block diagram (top) and streaming memory/compute datapath (bottom). Using Xilinx WP486 pre-adder packing, we fit 32 INT8 MAC lanes into just 16 DSP48E1 slices. Ping-pong BRAMs (IMG 4KB, FM_A 8KB, FM_B 4KB) and a 3x512B rolling line buffer run all 6 layers without external DDR or Zynq PS.">
+        <div class="slide-inner">
+          <div class="eyebrow reveal d1">03 · Methods — PL Microarchitecture</div>
+          <h2 class="action-title reveal d2">One 32-lane Dual-INT8 MAC array (16 DSP48E1) and rolling 3-row line buffers execute all 6 layers</h2>
+          <div class="slide-body fig-left reveal d3">
+            <div class="figure-stack">
+              <div class="figure-frame" style="height: 360px;">
+                <img src="../diagrams/01-rtl-block-diagram.png" alt="Top-level PL RTL block diagram" style="max-height: 324px; object-fit: contain;" />
+              </div>
+              <div class="figure-frame" style="height: 340px;">
+                <img src="../diagrams/03-bram-dsp-dataflow.png" alt="BRAM and DSP48E1 dataflow diagram" style="max-height: 304px; object-fit: contain;" />
+              </div>
+            </div>
+            <div>
+              <div class="col-heading">Hardware Reuse Pillars</div>
+              <ul class="clean-list" style="gap: 22px;">
+                <li style="font-size: 26px;"><strong>WP486 Dual-INT8 DSPs:</strong> 16 DSP48E1 slices compute 32 INT8 MACs/clk with exact borrow correction.</li>
+                <li style="font-size: 26px;"><strong>Rolling 3-row buffer:</strong> 3× 512 B RAMB18 banks cache full rows (max 512 B) to cut FM reads ~3×.</li>
+                <li style="font-size: 26px;"><strong>Safe UART control:</strong> <code>!busy</code> guards IMG writes (<code>0x5AA5</code>); <code>0x5AB5</code> latches INT16 <code>EE_THR</code> live.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>Pure Verilog-2001 PL RTL: mac_array_32.v, conv_layer_ctrl.v, early_exit_head.v, result_streamer.v, early_exit_cnn_top.v.</span>
+            <span>04 / 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 5: FSM, XSIM VERIFICATION & SPEEDUP (05 / 10)
+           =========================================== -->
+      <section class="slide" data-notes="[3:45-4:50] Show measured cycle latency and our controller FSM. Skipping Conv4-6 saves 173,392 cycles (48% reduction, 1.92x faster). All four simulation test suites pass 100% bit-exact, including end-to-end bit-serial UART RX/TX, runtime threshold switching, and the !busy corruption guard.">
+        <div class="slide-inner">
+          <div class="eyebrow reveal d1">04 · Results — Early-Exit Speedup &amp; Bit-Exact XSim</div>
+          <h2 class="action-title reveal d2">Early exit cuts latency from 361,249 to 187,857 cycles (1.92× faster) with 4/4 XSim suites bit-exact</h2>
+          <div class="slide-body fig-left reveal d3">
+            <div class="figure-stack">
+              <div class="figure-frame" style="height: 410px; padding: 18px 24px;">
+                <div style="width:100%; display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                  <span style="font-family:var(--font-display); font-size:22px; font-weight:700;">Measured Inference Cycles (Vivado 2026.1 XSim)</span>
+                  <span class="badge-callout" style="font-size:17px; padding:5px 12px;">1.92× Faster (−48.0% cycles)</span>
+                </div>
+                <svg viewBox="0 0 980 340" width="960" height="330" role="img" aria-label="Bar chart of inference cycles">
+                  <!-- Gridlines (max 400k = 240px -> 100k = 60px; base y=270) -->
+                  <line x1="100" y1="270" x2="940" y2="270" stroke="#27272a" stroke-width="2.5"/>
+                  <line x1="100" y1="210" x2="940" y2="210" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                  <line x1="100" y1="150" x2="940" y2="150" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                  <line x1="100" y1="90"  x2="940" y2="90"  stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                  <line x1="100" y1="30"  x2="940" y2="30"  stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                  <text x="88" y="276" text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">0</text>
+                  <text x="88" y="216" text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">100k</text>
+                  <text x="88" y="156" text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">200k</text>
+                  <text x="88" y="96"  text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">300k</text>
+                  <text x="88" y="36"  text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">400k</text>
+                  <!-- Fast Exit: 187,857 -> 112.7px -> y=157.3 -->
+                  <rect x="145" y="157" width="135" height="113" rx="6" fill="#0f766e" stroke="#141416" stroke-width="2"/>
+                  <text x="212" y="145" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#0f766e">187,857</text>
+                  <text x="212" y="302" text-anchor="middle" font-family="IBM Plex Sans" font-size="19" font-weight="700" fill="#141416">Fast Exit</text>
+                  <text x="212" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">1.503 ms @125M</text>
+                  <!-- CIFAR-4 Avg: 272,854 -> 163.7px -> y=106.3 -->
+                  <rect x="350" y="106" width="135" height="164" rx="6" fill="#3f3f46" stroke="#141416" stroke-width="2"/>
+                  <text x="417" y="94" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#3f3f46">272,854</text>
+                  <text x="417" y="302" text-anchor="middle" font-family="IBM Plex Sans" font-size="19" font-weight="700" fill="#141416">CIFAR-4 Avg</text>
+                  <text x="417" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">2.183 ms (51% EE)</text>
+                  <!-- STL-10 Avg: 288,910 -> 173.3px -> y=96.7 -->
+                  <rect x="555" y="97" width="135" height="173" rx="6" fill="#71717a" stroke="#141416" stroke-width="2"/>
+                  <text x="622" y="85" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#52525b">288,910</text>
+                  <text x="622" y="302" text-anchor="middle" font-family="IBM Plex Sans" font-size="19" font-weight="700" fill="#141416">STL-10 Avg</text>
+                  <text x="622" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">2.311 ms (42% EE)</text>
+                  <!-- Deep Path: 361,249 -> 216.7px -> y=53.3 -->
+                  <rect x="760" y="53" width="135" height="217" rx="6" fill="#b45309" stroke="#141416" stroke-width="2"/>
+                  <text x="827" y="41" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#b45309">361,249</text>
+                  <text x="827" y="302" text-anchor="middle" font-family="IBM Plex Sans" font-size="19" font-weight="700" fill="#141416">Deep Path</text>
+                  <text x="827" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">2.890 ms @125M</text>
+                </svg>
+              </div>
+              <div class="figure-frame" style="height: 290px; padding: 12px;">
+                <img src="../diagrams/02-early-exit-fsm.png" alt="Early-Exit Controller FSM" style="max-height: 264px; object-fit: contain;" />
+              </div>
+            </div>
+            <div>
+              <div class="col-heading">4/4 XSim Suites Passed</div>
+              <ul class="clean-list" style="gap: 18px;">
+                <li style="font-size: 25px;"><strong>665 / 346 FPS @ 125 MHz:</strong> Fast Exit 1.503 ms vs Deep 2.890 ms (1.879 / 3.612 ms @ 100 MHz).</li>
+                <li style="font-size: 25px;"><strong>10/10 real frames bit-exact:</strong> 5 CIFAR-4 + 5 STL-10 match all 40 logits &amp; 20,480/20,480 FM bytes.</li>
+                <li style="font-size: 25px;"><strong>Bit-serial UART loopback:</strong> 3,072 B RX → inference → 2,065 B TX verified bit-for-bit.</li>
+                <li style="font-size: 25px;"><strong>Live THR + !busy guard:</strong> <code>0x5AB5</code> flips paths; 0/16 poison bytes corrupt <code>img_bram</code>.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>Verified in Vivado 2026.1 XSim (sim/tb_early_exit_cnn.v) against pure-integer NumPy golden reference.</span>
+            <span>05 / 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 6: FULL-TEST ACCURACY & PARETO FRONTIER (06 / 10)
+           =========================================== -->
+      <section class="slide" data-notes="[4:50-5:50] Emphasize scientific honesty: every accuracy metric is bit-exact INT8 on the complete, untouched official CIFAR-4 (4,000) and STL-10 (3,200) test splits. At THR=34, over half of CIFAR-4 frames exit early at 97.01% precision with zero overall accuracy drop, and STL-10 real photos gain +0.19% over deep-only.">
+        <div class="slide-inner">
+          <div class="eyebrow reveal d1">05 · Results — Unbiased Accuracy &amp; Pareto Frontier</div>
+          <h2 class="action-title reveal d2">Full-test INT8 accuracy hits 86.48% on CIFAR-4 (0% drop) and 74.72% on STL-10 real photos</h2>
+          <div class="slide-body reveal d3" style="gap: 28px;">
+            <table class="data-table table-compact">
+              <thead>
+                <tr>
+                  <th>Untouched Official Test Set</th>
+                  <th class="num">INT8 EE-Only</th>
+                  <th class="num">INT8 Deep-Only</th>
+                  <th class="num">INT8 Combined (THR=34)</th>
+                  <th class="num">Exit Rate</th>
+                  <th class="num">EE-Taken Acc</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>CIFAR-4 Full Test</strong> (4,000 images)</td>
+                  <td class="num">81.67%</td>
+                  <td class="num">86.48%</td>
+                  <td class="num" style="background:var(--teal-tint); color:#064e3b; font-weight:700;">86.48% (0.00% drop)</td>
+                  <td class="num"><strong>50.98%</strong></td>
+                  <td class="num"><strong>97.01%</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>STL-10 Real Photos</strong> (3,200 images, 32×32)</td>
+                  <td class="num">71.06%</td>
+                  <td class="num">74.53%</td>
+                  <td class="num" style="background:var(--teal-tint); color:#064e3b; font-weight:700;">74.72% (+0.19% gain)</td>
+                  <td class="num"><strong>41.72%</strong></td>
+                  <td class="num"><strong>91.99%</strong></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="fig-left" style="grid-template-columns: 1120px 1fr; gap: 48px;">
+              <table class="data-table table-compact">
+                <thead>
+                  <tr>
+                    <th class="num">UART THR</th>
+                    <th class="num">CIFAR-4 Exit</th>
+                    <th class="num">CIFAR-4 Acc</th>
+                    <th class="num">STL-10 Exit</th>
+                    <th class="num">STL-10 Acc</th>
+                    <th class="num">Avg Speedup</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="num">0 (Fast)</td><td class="num">100.0%</td><td class="num">81.67%</td><td class="num">100.0%</td><td class="num">71.06%</td><td class="num"><strong>1.92×</strong></td></tr>
+                  <tr><td class="num">16</td><td class="num">74.9%</td><td class="num">85.50%</td><td class="num">68.5%</td><td class="num">74.09%</td><td class="num">1.56×</td></tr>
+                  <tr><td class="num">24</td><td class="num">63.6%</td><td class="num">86.25%</td><td class="num">55.1%</td><td class="num">74.31%</td><td class="num">1.44×</td></tr>
+                  <tr class="row-teal"><td class="num">34 (Default)</td><td class="num">51.0%</td><td class="num">86.48%</td><td class="num">41.7%</td><td class="num">74.72%</td><td class="num">1.32×</td></tr>
+                  <tr class="row-copper"><td class="num">32767 (Deep)</td><td class="num">0.0%</td><td class="num">86.48%</td><td class="num">0.0%</td><td class="num">74.53%</td><td class="num">1.00×</td></tr>
+                </tbody>
+              </table>
+              <div>
+                <div class="col-heading">Generalization Takeaways</div>
+                <ul class="clean-list" style="gap: 16px;">
+                  <li style="font-size: 24px;"><strong>Zero accuracy tax:</strong> skips half of CIFAR-4 with 0.00% drop and gains +0.19% on real STL-10 photos.</li>
+                  <li style="font-size: 24px;"><strong>Per-class strength:</strong> Deer 91.7% &amp; Horse 92.5% on CIFAR-4 (86.1% &amp; 83.9% on STL-10).</li>
+                  <li style="font-size: 24px;"><strong>Live Pareto slider:</strong> judges sweep <code>THR=0..32767</code> over UART <code>0x5A 0xB5</code>.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>Unbiased bit-exact INT8 evaluation across all 4,000 official CIFAR-4 and 3,200 official STL-10 test images.</span>
+            <span>06 / 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 7: POST-ROUTE UTILIZATION, TIMING & POWER (07 / 10)
+           =========================================== -->
+      <section class="slide" data-notes="[5:50-6:50] Present full post-route Vivado 2026.1 implementation results on Zybo Z7-10 at 125 MHz: 5,202 LUTs, 3,775 FFs, 16 DSP48E1 (20%), 34.5 BRAM36 tiles (76.7% of XC7S25), +0.170 ns WNS, 0.293 W total power, and zero routing warnings. Note transparently that our local Vivado install omits the spartan7 device pack, and synth_spartan7.tcl + zero7_s7.xdc are ready for one-command execution.">
+        <div class="slide-inner">
+          <div class="eyebrow reveal d1">06 · Results — Post-Route Utilization, 125 MHz Timing &amp; Power</div>
+          <h2 class="action-title reveal d2">Post-route implementation closes 125 MHz (+0.170 ns WNS, 0.293 W) within every XC7S25 limit</h2>
+          <div class="slide-body fig-left reveal d3">
+            <div class="figure-frame" style="height: 660px; padding: 24px;">
+              <div style="width:100%; display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <span style="font-family:var(--font-display); font-size:23px; font-weight:700;">Post-Route PL Utilization (% of Device Capacity)</span>
+                <span class="badge-callout" style="font-size:18px; padding:6px 14px;">20% DSP · 76.7% S7 BRAM</span>
+              </div>
+              <svg viewBox="0 0 980 540" width="960" height="515" role="img" aria-label="Grouped bar chart of Zybo Z7-10 and Spartan-7 post-route utilization">
+                <!-- Legend -->
+                <rect x="600" y="10" width="20" height="20" fill="#141416" rx="3"/>
+                <text x="628" y="26" font-family="IBM Plex Sans" font-size="18" font-weight="600" fill="#141416">Zybo Z7-10</text>
+                <rect x="765" y="10" width="20" height="20" fill="#0f766e" rx="3"/>
+                <text x="793" y="26" font-family="IBM Plex Sans" font-size="18" font-weight="600" fill="#0f766e">ZERO7 S7*</text>
+                <!-- Gridlines (max 100% = 360px -> 1% = 3.6px; base y=430) -->
+                <line x1="90" y1="430" x2="940" y2="430" stroke="#27272a" stroke-width="2.5"/>
+                <line x1="90" y1="358" x2="940" y2="358" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                <line x1="90" y1="286" x2="940" y2="286" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                <line x1="90" y1="214" x2="940" y2="214" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                <line x1="90" y1="142" x2="940" y2="142" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                <line x1="90" y1="70"  x2="940" y2="70"  stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                <text x="78" y="436" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">0%</text>
+                <text x="78" y="364" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">20%</text>
+                <text x="78" y="292" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">40%</text>
+                <text x="78" y="220" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">60%</text>
+                <text x="78" y="148" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">80%</text>
+                <text x="78" y="76"  text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">100%</text>
+
+                <!-- Group 1: LUTs (29.56% = 106px, 35.63% = 128px) -->
+                <rect x="125" y="324" width="54" height="106" rx="4" fill="#141416"/>
+                <rect x="185" y="302" width="54" height="128" rx="4" fill="#0f766e"/>
+                <text x="152" y="314" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#141416">29.6%</text>
+                <text x="212" y="292" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#0f766e">35.6%</text>
+                <text x="182" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="20" font-weight="700" fill="#141416">LUTs</text>
+                <text x="182" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="17" fill="#52525b">5,202</text>
+
+                <!-- Group 2: FFs (10.72% = 39px, 12.93% = 47px) -->
+                <rect x="290" y="391" width="54" height="39" rx="4" fill="#141416"/>
+                <rect x="350" y="383" width="54" height="47" rx="4" fill="#0f766e"/>
+                <text x="317" y="381" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#141416">10.7%</text>
+                <text x="377" y="373" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#0f766e">12.9%</text>
+                <text x="347" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="20" font-weight="700" fill="#141416">FFs</text>
+                <text x="347" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="17" fill="#52525b">3,775</text>
+
+                <!-- Group 3: DSP48E1 (20.0% = 72px, 20.0% = 72px) -->
+                <rect x="455" y="358" width="54" height="72" rx="4" fill="#141416"/>
+                <rect x="515" y="358" width="54" height="72" rx="4" fill="#0f766e"/>
+                <text x="482" y="348" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#141416">20.0%</text>
+                <text x="542" y="348" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#0f766e">20.0%</text>
+                <text x="512" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="20" font-weight="700" fill="#141416">DSP48E1</text>
+                <text x="512" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="17" fill="#52525b">16 / 80</text>
+
+                <!-- Group 4: BRAM36 (57.50% = 207px, 76.67% = 276px) -->
+                <rect x="620" y="223" width="54" height="207" rx="4" fill="#141416"/>
+                <rect x="680" y="154" width="54" height="276" rx="4" fill="#0f766e"/>
+                <text x="647" y="213" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#141416">57.5%</text>
+                <text x="707" y="144" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#0f766e">76.7%</text>
+                <text x="677" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="20" font-weight="700" fill="#141416">BRAM36</text>
+                <text x="677" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="17" fill="#52525b">34.5 (155 KB)</text>
+
+                <!-- Group 5: IOBs (9.0% = 32px, 6.0% = 22px) -->
+                <rect x="785" y="398" width="54" height="32" rx="4" fill="#141416"/>
+                <rect x="845" y="408" width="54" height="22" rx="4" fill="#0f766e"/>
+                <text x="812" y="388" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#141416">9.0%</text>
+                <text x="872" y="398" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#0f766e">6.0%</text>
+                <text x="842" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="20" font-weight="700" fill="#141416">IOBs</text>
+                <text x="842" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="17" fill="#52525b">9 fixed</text>
+              </svg>
+            </div>
+            <div>
+              <div class="col-heading">Post-Route Sign-Off</div>
+              <ul class="clean-list" style="gap: 18px;">
+                <li style="font-size: 25px;"><strong>125 MHz met:</strong> WNS +0.170 ns, TNS 0.000 ns (Fmax 127.7 MHz), WHS +0.023 ns (0/12,647 failing).</li>
+                <li style="font-size: 25px;"><strong>Low power &amp; cool:</strong> 0.293 W total (0.196 W dyn + 0.097 W static, 28.4 °C, 0.64 mJ/frame).</li>
+                <li style="font-size: 25px;"><strong>Clean silicon:</strong> 32 RAMB36 + 5 RAMB18 (155.25 KB), 0 LUTRAM, 0 latches, 0 routing warnings.</li>
+                <li style="font-size: 25px;"><strong>XC7S25 headroom:</strong> 10.5 BRAM36 tiles and 64 DSP48E1 slices spare.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>*Post-route verified on xc7z010clg400-1 @ 125 MHz; xc7s25csga225-1 % mapped from identical PL netlist (local Vivado omits spartan7 pack; synth_spartan7.tcl ready).</span>
+            <span>07 / 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 8: LIVE WEBSERIAL X-RAY DEMO (08 / 10)
+           =========================================== -->
+      <section class="slide" data-notes="[6:50-7:55] Walk judges through the upgraded WebSerial X-Ray dashboard shown on the left. On contest day, we can drop any organizer photo or capture a live webcam frame, sweep the hardware threshold slider over UART 0x5A 0xB5, and toggle noise/blur/occlusion stress tests to watch Fast-to-Deep path switching and 8x8x32 CAM overlays update live.">
+        <div class="slide-inner">
+          <div class="eyebrow reveal d1">07 · Results — Live Contest-Day X-Ray Demo</div>
+          <h2 class="action-title reveal d2">Live WebSerial X-Ray dashboard supports unseen photos, runtime threshold tuning, and stress tests</h2>
+          <div class="slide-body fig-left reveal d3">
+            <div class="figure-frame" style="height: 660px; padding: 12px;">
+              <img src="../dashboard/verify_desktop.png" alt="Live X-Ray WebSerial CAM Dashboard" style="max-height: 636px; object-fit: contain;" />
+            </div>
+            <div>
+              <div class="col-heading">4-Step Live Judge Demo</div>
+              <ul class="clean-list" style="gap: 18px;">
+                <li style="font-size: 24.5px;"><strong>1. Any unseen photo / webcam:</strong> drag-drop or capture → auto center-crop 32×32 INT8 → TX <code>0x5AA5</code> + 3,072 B @ 115.2k.</li>
+                <li style="font-size: 24.5px;"><strong>2. Live Pareto slider:</strong> sends <code>0x5AB5 &lt;i16&gt;</code> to sweep Fast Exit (0) through Deep Only (32767) live.</li>
+                <li style="font-size: 24.5px;"><strong>3. Live Stress-Test pills:</strong> toggle Noise, Blur, or Occlusion to force Fast → Deep switches &amp; CAM shifts.</li>
+                <li style="font-size: 24.5px;"><strong>4. 2,065-byte X-Ray CAM:</strong> decodes 8×8×32 FM, active 6-conv path, and 125/100 MHz speedup live.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>Zero-dependency WebSerial dashboard verified in headless Chrome with offline dual-path mock mode clearly labeled.</span>
+            <span>08 / 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 9: ENGINEERING TRADE-OFFS & LIMITS (09 / 10)
+           =========================================== -->
+      <section class="slide" data-notes="[7:55-8:50] Pre-empt judge questions transparently: highlight WP486 DSP efficiency and zero-drop early exit, then address three honest engineering limits—missing local Spartan-7 device files (script ready), 115.2k UART demo overhead vs fast PL compute, and 32x32 resolution limits on STL-10 dog vs cat separation.">
+        <div class="slide-inner">
+          <div class="eyebrow reveal d1">08 · Discussion — Trade-Offs &amp; Honest Sign-Off</div>
+          <h2 class="action-title reveal d2">Dual-INT8 DSP packing unlocks 32-lane throughput while three honest limits guide final sign-off</h2>
+          <div class="slide-body two-col reveal d3">
+            <div>
+              <div class="col-heading">Key Architectural Wins</div>
+              <ul class="clean-list" style="gap: 22px;">
+                <li style="font-size: 26px;"><strong>2× MAC density per DSP:</strong> WP486 packing keeps DSP48E1 at 20% while scaling to 6 layers and 32 lanes.</li>
+                <li style="font-size: 26px;"><strong>Zero-drop early exit:</strong> Conv3 widens the EE receptive field to 18×18, achieving 97.0% accuracy on exited CIFAR-4 frames.</li>
+                <li style="font-size: 26px;"><strong>Board-ready I/O safety:</strong> 2-FF input syncs, <code>!busy</code> RX guard, and explicit Zybo/ZERO7 XDC pinouts.</li>
+              </ul>
+            </div>
+            <div>
+              <div class="col-heading col-heading--copper">Honest Limitations &amp; Mitigations</div>
+              <ul class="clean-list clean-list--copper" style="gap: 22px;">
+                <li style="font-size: 26px;"><strong>Local Spartan-7 device pack:</strong> Vivado 2026.1 here lacks <code>xc7s25</code> files; <code>synth_spartan7.tcl</code> runs one-command sign-off on a full install.</li>
+                <li style="font-size: 26px;"><strong>UART demo bandwidth:</strong> 115.2k baud takes ~179 ms per 2,065 B CAM packet while PL compute runs at 346–665 FPS.</li>
+                <li style="font-size: 26px;"><strong>32×32 real-photo detail:</strong> downscaling STL-10 blurs fine cat/dog cues (57.4% dog vs 86.1% deer).</li>
+              </ul>
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>All reports archived in vivado/ (util, timing, power), sim/ (golden_outputs.txt), and docs/lsi_contest_summary.md.</span>
+            <span>09 / 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 10: CONCLUSIONS & REFERENCES (10 / 10 — STAYS UP FOR Q&A)
+           =========================================== -->
+      <section class="slide slide--dark" data-notes="[8:50-9:40] Conclude on Slide 10 and leave it visible during the 5-minute Q&A. Summarize all four verified achievements and invite questions on WP486 DSP packing, unbiased CIFAR-4/STL-10 QAT, or the live WebSerial CAM demo.">
+        <div class="slide-inner">
+          <div class="eyebrow reveal d1">Conclusions &amp; References · 30th LSI Design Contest</div>
+          <h2 class="action-title reveal d2">Pure-PL Dual-INT8 early-exit CNN delivers 86.5% accuracy, 1.92× speedup, and live CAM on 7-series</h2>
+          <div class="slide-body reveal d3" style="margin-top: 8px; gap: 28px;">
+            <ul class="clean-list clean-list--light" style="gap: 22px;">
+              <li style="font-size: 26px;"><strong>1. Zero-drop accuracy on public benchmarks:</strong> 86.48% on full 4,000 CIFAR-4 (51.0% EE) and 74.72% on full 3,200 STL-10 real photos (41.7% EE).</li>
+              <li style="font-size: 26px;"><strong>2. 100% bit-exact PL RTL (4/4 XSim suites):</strong> 187,857 vs 361,249 cycles (1.92× faster), live <code>0x5AB5</code> threshold, <code>!busy</code> RX guard, 20,480/20,480 FM bytes.</li>
+              <li style="font-size: 26px;"><strong>3. Post-route verified &amp; XC7S25-ready:</strong> 5,202 LUTs, 16 Dual-INT8 DSP48E1 (20%), 34.5 BRAM36 (76.7% S7-25), +0.170 ns WNS @ 125 MHz, 0.293 W.</li>
+              <li style="font-size: 26px;"><strong>4. Contest-day WebSerial X-Ray demo:</strong> arbitrary photo/webcam upload, live Pareto slider, stress-test toggles, and 8×8×32 thermal CAM.</li>
+            </ul>
+            <div style="border-top: 1.5px solid #3f3f46; padding-top: 18px; font-size: 18px; line-height: 1.5; color: #d4d4d8;">
+              <strong>[1]</strong> B. Zhou et al., "Learning Deep Features for Discriminative Localization," <em>CVPR</em>, 2016, pp. 2921–2929. &nbsp;
+              <strong>[2]</strong> S. Teerapittayanon et al., "BranchyNet," <em>ICPR</em>, 2016, pp. 2464–2469.<br/>
+              <strong>[3]</strong> Y. Fu et al., <em>Deep Learning with INT8 Optimization on Xilinx Devices (WP486)</em>, Xilinx, 2017. &nbsp;
+              <strong>[4]</strong> AMD, <em>7 Series FPGAs Overview (DS180)</em>, 2020. &nbsp;
+              <strong>[5]</strong> Krizhevsky (CIFAR-10, 2009); Coates et al. (STL-10, <em>AISTATS</em> 2011).
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>Questions or feedback welcome · Farrell · Workspace: rtl/ · python/ · vivado/ · dashboard/ · diagrams/</span>
+            <span>10 / 10</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Presenter Chrome (outside fixed 1920x1080 stage) -->
+  <div class="notes-drawer" id="notesDrawer">
+    <strong>Speaker Notes</strong>
+    <div id="notesText"></div>
+  </div>
+
+  <div class="deck-controls" aria-label="Slide controls">
+    <button id="prevBtn" type="button">← Prev</button>
+    <span id="slideCounter">01 / 10</span>
+    <button id="nextBtn" type="button">Next →</button>
+    <button id="notesBtn" type="button">Notes (N)</button>
+    <button id="editBtn" type="button">Edit (E)</button>
+  </div>
+
+  <script>
+    /* ===========================================
+       SLIDE PRESENTATION CONTROLLER
+       =========================================== */
+    class SlidePresentation {
+      constructor() {
+        this.slides = Array.from(document.querySelectorAll(".slide"));
+        this.stage = document.getElementById("deckStage");
+        this.counter = document.getElementById("slideCounter");
+        this.progress = document.getElementById("progressFill");
+        this.notesDrawer = document.getElementById("notesDrawer");
+        this.notesText = document.getElementById("notesText");
+        this.notesBtn = document.getElementById("notesBtn");
+        this.editBtn = document.getElementById("editBtn");
+
+        this.currentSlide = 0;
+        this.editMode = false;
+        this.wheelLock = false;
+        this.touchStartX = 0;
+
+        this.setupStageScale();
+        this.setupControls();
+        this.setupKeyboardNav();
+        this.setupTouchAndWheel();
+        this.showSlide(0);
+      }
+
+      setupStageScale() {
+        const scale = () => {
+          const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+          const x = (window.innerWidth - 1920 * factor) / 2;
+          const y = (window.innerHeight - 1080 * factor) / 2;
+          this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+        };
+        scale();
+        window.addEventListener("resize", scale);
+      }
+
+      setupControls() {
+        document.getElementById("prevBtn").addEventListener("click", () => this.prev());
+        document.getElementById("nextBtn").addEventListener("click", () => this.next());
+        this.notesBtn.addEventListener("click", () => this.toggleNotes());
+        this.editBtn.addEventListener("click", () => this.toggleEdit());
+      }
+
+      setupKeyboardNav() {
+        window.addEventListener("keydown", (e) => {
+          if (this.editMode && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+            e.preventDefault();
+            this.saveSnapshot();
+            return;
+          }
+          if (this.editMode && e.target.isContentEditable) return;
+
+          if (["ArrowRight", "PageDown", " "].includes(e.key)) {
+            e.preventDefault();
+            this.next();
+          } else if (["ArrowLeft", "PageUp"].includes(e.key)) {
+            e.preventDefault();
+            this.prev();
+          } else if (e.key === "Home") {
+            this.showSlide(0);
+          } else if (e.key === "End") {
+            this.showSlide(this.slides.length - 1);
+          } else if (e.key.toLowerCase() === "n") {
+            this.toggleNotes();
+          } else if (e.key.toLowerCase() === "e") {
+            this.toggleEdit();
+          }
+        });
+      }
+
+      setupTouchAndWheel() {
+        window.addEventListener("touchstart", (e) => {
+          this.touchStartX = e.changedTouches[0].clientX;
+        }, { passive: true });
+        window.addEventListener("touchend", (e) => {
+          const dx = e.changedTouches[0].clientX - this.touchStartX;
+          if (Math.abs(dx) > 48) dx < 0 ? this.next() : this.prev();
+        }, { passive: true });
+
+        window.addEventListener("wheel", (e) => {
+          if (this.wheelLock || Math.abs(e.deltaY) < 25) return;
+          this.wheelLock = true;
+          e.deltaY > 0 ? this.next() : this.prev();
+          setTimeout(() => { this.wheelLock = false; }, 380);
+        }, { passive: true });
+      }
+
+      toggleNotes() {
+        const open = this.notesDrawer.classList.toggle("open");
+        this.notesBtn.classList.toggle("active", open);
+      }
+
+      toggleEdit() {
+        this.editMode = !this.editMode;
+        this.editBtn.classList.toggle("active", this.editMode);
+        document.querySelectorAll(".slide h1, .slide h2, .slide p, .slide li, .slide td, .slide th").forEach((el) => {
+          el.contentEditable = this.editMode ? "true" : "false";
+        });
+      }
+
+      saveSnapshot() {
+        const blob = new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML], { type: "text/html" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "lsi_contest_slides.html";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+
+      next() { this.showSlide(this.currentSlide + 1); }
+      prev() { this.showSlide(this.currentSlide - 1); }
+
+      showSlide(index) {
+        this.currentSlide = Math.max(0, Math.min(index, this.slides.length - 1));
+        this.slides.forEach((s, i) => {
+          const active = i === this.currentSlide;
+          s.classList.toggle("active", active);
+          s.classList.toggle("visible", active);
+        });
+        const num = String(this.currentSlide + 1).padStart(2, "0");
+        const tot = String(this.slides.length).padStart(2, "0");
+        this.counter.textContent = `${num} / ${tot}`;
+        this.progress.style.width = `${((this.currentSlide + 1) / this.slides.length) * 100}%`;
+        this.notesText.textContent = this.slides[this.currentSlide].dataset.notes || "";
+      }
+    }
+
+    window.deck = new SlidePresentation();
+  </script>
+</body>
+</html>

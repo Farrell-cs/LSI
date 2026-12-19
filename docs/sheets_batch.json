@@ -1,0 +1,54 @@
+[
+  {
+    "op": "write",
+    "range": "'Layer Budget'!A1:J12",
+    "data": [
+      ["Layer / Stage", "Input Shape", "Output Shape", "Kernel / Stride / Pool", "Weights (B)", "Biases (B)", "MACs", "Shared DSP48E1", "BRAM Role (Active)", "Cycles (@ 100 MHz)"],
+      ["Conv1", "32x32x3", "16x16x16", "3x3, s=2, pad=1", 432, 64, 110592, 16, "IMG (1 R36) -> LB (3 R18) -> FM_A (1 R36)", 19168],
+      ["Conv2 + MaxPool2x2", "16x16x16", "8x8x16", "3x3, s=1, Pool 2x2", 2304, 64, 589824, 16, "FM_A (1 R36) -> LB (3 R18) -> FM_B (1 R36)", 54443],
+      ["EE Head (GAP + FC + CMP)", "8x8x16", "4 logits + Flag", "GAP (>>6) + 16x4 FC + Margin", 64, 16, 64, 0, "FM_B (1 R36) -> LUT/FF Head", 1208],
+      ["FAST EXIT SUBTOTAL", "32x32x3", "4 logits + 8x8x16 FM", "Conv Block 1 + EE Gate", 2800, 144, 700480, "16 (shared)", "12.5 BRAM36 tiles (56.25 KB)", 74819],
+      ["Conv3 (Deep Path)", "8x8x16", "8x8x32", "3x3, s=1, pad=1", 4608, 128, 294912, 16, "FM_B (1 R36) -> LB (3 R18) -> FM_A (1 R36)", 24696],
+      ["Conv4 (Deep Path)", "8x8x32", "8x8x48", "3x3, s=1, pad=1", 13824, 192, 884736, 16, "FM_A (1 R36) -> LB (3 R18) -> FM_B (1 R36)", 64628],
+      ["Conv5 (Deep Path)", "8x8x48", "8x8x16", "3x3, s=1, pad=1", 6912, 64, 442368, 16, "FM_B (1 R36) -> LB (3 R18) -> FM_A (1 R36)", 32875],
+      ["Deep Head (GAP + FC)", "8x8x16", "4 logits", "GAP (>>6) + 16x4 FC + Argmax", 64, 16, 64, 0, "FM_A (1 R36) -> LUT/FF Head", 1208],
+      ["DEEP PATH TOTAL", "32x32x3", "4 logits + 8x8x16 FM", "All 5 Conv + Both Heads", 28208, 544, 2322560, "16 (shared)", "12.5 BRAM36 tiles (56.25 KB)", 198226],
+      ["Fast-Exit Speedup", "-", "-", "Deep / Fast Measured in XSim", "-", "-", "3.32x MACs", "0 extra DSP", "0 extra BRAM", "2.65x (62.3% saved)"],
+      ["Fleet Avg @ 32.8% Exit", "-", "-", "EE_THRESHOLD = 6 (74.75% Acc)", "-", "-", "1,790,518", "16 (20.0%)", "56.25 KB", 157749]
+    ]
+  },
+  {
+    "op": "write",
+    "range": "'FPGA Comparison'!A1:G10",
+    "data": [
+      ["Resource / Timing Metric", "Synthesized Used (PL)", "Zybo Z7-10 Available (xc7z010clg400-1)", "Zybo Z7-10 Util %", "ZERO7 Available (xc7s25csga225-1)", "ZERO7 Projected Util %*", "Contest Budget Status"],
+      ["Slice LUTs (Logic)", 2237, 17600, "12.71%", 14600, "15.32%", "PASS"],
+      ["LUT as Memory (LUTRAM)", 0, 6000, "0.00%", 5000, "0.00%", "PASS (100% BRAM)"],
+      ["Slice Registers (FFs)", 1309, 35200, "3.72%", 29200, "4.48%", "PASS"],
+      ["DSP48E1 Slices", 16, 80, "20.00%", 80, "20.00%", "PASS (<= 80 DSP)"],
+      ["Block RAM Tiles (BRAM36 eq.)", 12.5, 60, "20.83%", 45, "27.78%", "PASS (56.25 KB <= 202.5/270 KB)"],
+      ["RAMB36E1 / RAMB18E1", "11 R36 + 3 R18", "60 R36 / 120 R18", "20.83%", "45 R36 / 90 R18", "27.78%", "PASS"],
+      ["Bonded IOBs (fpga_board_top)", 9, 100, "9.00%", 150, "6.00%", "PASS"],
+      ["WNS @ 100 MHz (10.0 ns)", "+1.422 ns", "TNS = 0.000 ns (0 failing)", "MET (Fmax ~116.6 MHz)", "Same -1 7-series PL fabric", "MET (see note)", "PASS"],
+      ["Note", "Vivado 2026.1 synth: 0 errors, 0 critical warnings. Only Zynq-7000 parts are installed locally; ZERO7 percentages map the identical PL-only netlist (0 PS7 primitives). Run vivado/synth_spartan7.tcl on a Spartan-7 install.", "", "", "", "", ""]
+    ]
+  },
+  {
+    "op": "write",
+    "range": "'Verification Results'!A1:K12",
+    "data": [
+      ["Sample ID", "True Class", "Pred Class", "Exit Path", "Margin (THR=6)", "Logits [Cat, Dog, Deer, Horse]", "RTL Cycles", "Latency @ 100MHz (ms)", "Instant Speedup", "FM Bytes Match", "UART 1,041B Pkt"],
+      [0, "cat", "cat", "Fast Exit (1)", 6, "[1, -5, -15, -5]", 74819, 0.748, "2.65x", "1024/1024 (100%)", "PASS (Sum8 OK)"],
+      [1, "dog", "dog", "Fast Exit (1)", 6, "[3, 9, -29, -12]", 74819, 0.748, "2.65x", "1024/1024 (100%)", "PASS (Sum8 OK)"],
+      [2, "deer", "deer", "Fast Exit (1)", 14, "[-8, -12, 9, -5]", 74819, 0.748, "2.65x", "1024/1024 (100%)", "PASS (Sum8 OK)"],
+      [3, "horse", "horse", "Fast Exit (1)", 14, "[-13, -11, -9, 5]", 74819, 0.748, "2.65x", "1024/1024 (100%)", "PASS (Sum8 OK)"],
+      [4, "deer", "deer", "Fast Exit (1)", 10, "[-7, -4, 6, -11]", 74819, 0.748, "2.65x", "1024/1024 (100%)", "PASS (Sum8 OK)"],
+      [5, "cat", "cat", "Deep Path (0)", 25, "[52, 27, -71, -82]", 198226, 1.982, "1.00x", "1024/1024 (100%)", "PASS (Sum8 OK)"],
+      [6, "dog", "dog", "Deep Path (0)", 17, "[-5, 12, -29, -23]", 198226, 1.982, "1.00x", "1024/1024 (100%)", "PASS (Sum8 OK)"],
+      [7, "deer", "deer", "Deep Path (0)", 38, "[2, -27, 40, -68]", 198226, 1.982, "1.00x", "1024/1024 (100%)", "PASS (Sum8 OK)"],
+      [8, "horse", "horse", "Deep Path (0)", 85, "[-31, -41, -69, 54]", 198226, 1.982, "1.00x", "1024/1024 (100%)", "PASS (Sum8 OK)"],
+      [9, "cat", "cat", "Deep Path (0)", 4, "[15, 11, -16, -54]", 198226, 1.982, "1.00x", "1024/1024 (100%)", "PASS (Sum8 OK)"],
+      ["SUMMARY", "10 Balanced", "10/10 Correct", "5 Fast / 5 Deep", "Bit-Exact", "40/40 Logits Exact", "Avg 136,523", "Avg 1.365 ms", "1.45x (50% mix)", "10,240/10,240 Exact", "10/10 PASS"]
+    ]
+  }
+]

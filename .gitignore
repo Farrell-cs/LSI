@@ -1,9 +1,10 @@
-# Python virtualenvs, caches, and local datasets
+# Python virtualenvs, caches, local datasets, and large teacher weights
 .venv/
 venv/
 __pycache__/
 *.py[cod]
 python/data/
+python/resnet18_teacher*.pt
 
 # Node dependencies and local tool markers
 node_modules/
@@ -13,6 +14,7 @@ node_modules/
 .Xil/
 xsim.dir/
 clockInfo.txt
+tight_setup_hold_pins.txt
 *.pb
 *.jou
 *.log

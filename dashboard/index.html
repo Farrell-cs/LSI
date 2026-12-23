@@ -35,6 +35,11 @@
         </div>
 
         <div class="control-group">
+          <label class="toggle-control" for="zeroSkipToggle" title="TX 0x5A 0xD5 0x01 / 0x00">
+            <input id="zeroSkipToggle" type="checkbox" checked>
+            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+            <span class="toggle-text">Zero-Skip (0x5AD5)</span>
+          </label>
           <label class="toggle-control" for="mockToggle">
             <input id="mockToggle" type="checkbox" checked>
             <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
@@ -255,8 +260,8 @@
           <div class="panel-header">
             <h2>Clock-Cycle Speedup Counter</h2>
             <select id="clockRateSelect" class="select-input select-compact" aria-label="Target FPGA clock frequency">
-              <option value="125000000" selected>125 MHz (Zybo Z7-10)</option>
-              <option value="100000000">100 MHz (ZERO7 S7)</option>
+              <option value="100000000" selected>100 MHz (ZERO7 &amp; Zybo)</option>
+              <option value="80000000">80 MHz (Legacy v2)</option>
             </select>
           </div>
 
@@ -297,25 +302,33 @@
             Waiting for decoded telemetry packet...
           </div>
         </section>
+
+        <section class="panel isa-panel" aria-label="16-Entry Programmable Layer-ISA Viewer">
+          <div class="panel-header">
+            <h2>16-Entry Layer-ISA (prog_mem)</h2>
+            <span id="isaActiveTag" class="meta-mono">12 Active · 4 HALT</span>
+          </div>
+          <div id="isaGrid" class="isa-grid" aria-label="Layer ISA instruction list"></div>
+        </section>
       </div>
     </main>
 
     <footer class="hw-footer" aria-label="Hardware Portability Constraints">
       <div class="hw-item">
         <span class="hw-key">PL-Only Targets</span>
-        <span id="hwTargetsVal" class="hw-val">AMD Spartan-7 ZERO7 (xc7s25csga225-1) · Zybo Z7-10 (xc7z010clg400-1)</span>
+        <span id="hwTargetsVal" class="hw-val">ZERO7 Spartan-7 (xc7s25csga225-1) · Zybo Z7-10 @ 100 MHz</span>
       </div>
       <div class="hw-item">
         <span class="hw-key">Compute Engine</span>
-        <span id="hwDspVal" class="hw-val">16 Dual-INT8 DSP48E1 (32 MAC/cyc · 20% cap · WP486)</span>
+        <span id="hwDspVal" class="hw-val">32 DSP48E1 (64 MAC/cyc WP486 · 40% cap) · 6,790 LUTs</span>
       </div>
       <div class="hw-item">
         <span class="hw-key">Memory Budget</span>
-        <span id="hwBramVal" class="hw-val">34.5 BRAM36 (155.25 KB · 76.7% S7-25 / 57.5% Z7-10)</span>
+        <span id="hwBramVal" class="hw-val">22 / 45 BRAM36 (48.9% S7-25) · 47.25 KB Weights</span>
       </div>
       <div class="hw-item">
-        <span class="hw-key">UART Protocol</span>
-        <span id="hwUartVal" class="hw-val">IMG 0x5AA5 + 3,072B · THR 0x5AB5 + i16 · RX 0xAA55 + 2,065B</span>
+        <span class="hw-key">Control Protocol</span>
+        <span id="hwUartVal" class="hw-val">SPI0 20M / UART 115.2k · 0x5AA5/B5/C5/D5 · RX 2,065B</span>
       </div>
     </footer>
   </div>

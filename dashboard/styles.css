@@ -1208,6 +1208,56 @@ body {
   word-break: break-word;
 }
 
+.isa-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.isa-cell {
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 4px 6px;
+  background: var(--surface-alt);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.25;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.isa-cell strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.isa-cell.is-fast {
+  background: var(--fast-bg);
+  border-color: var(--fast-border);
+  color: var(--fast);
+}
+
+.isa-cell.is-fast strong {
+  color: var(--fast);
+}
+
+.isa-cell.is-deep {
+  background: var(--deep-bg);
+  border-color: var(--deep-border);
+  color: var(--deep);
+}
+
+.isa-cell.is-deep strong {
+  color: var(--deep);
+}
+
+.isa-cell.is-pad {
+  opacity: 0.45;
+  border-style: dashed;
+}
+
 .hw-footer {
   background: var(--surface);
   border: 1px solid var(--border);

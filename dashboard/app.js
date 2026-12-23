@@ -5,18 +5,19 @@
 
   const HW_CONFIG = {
     baudRates: [115200],
-    clockHz: 125_000_000,
+    clockHz: 100_000_000,
     rxHeader: [0xaa, 0x55],
     txImgHeader: [0x5a, 0xa5],
     txThrHeader: [0x5a, 0xb5],
+    txZskipHeader: [0x5a, 0xd5],
     thrCmdFormat: "i16_le",
     imgWidth: 32,
     imgHeight: 32,
     imgBytes: 3072,
     fmGrid: 8,
     fmChannels: 32,
-    defaultFastCycles: 187857,
-    defaultDeepCycles: 361249,
+    defaultFastCycles: 59057,
+    defaultDeepCycles: 84914,
     defaultThreshold: 34,
     sliderMax: 120,
     alwaysDeepThreshold: 32767,
@@ -25,11 +26,29 @@
       { id: "conv1", name: "Conv1", sub: "16×16×32", deep: false },
       { id: "conv2", name: "Conv2", sub: "8×8×32", deep: false },
       { id: "conv3", name: "Conv3", sub: "8×8×32", deep: false },
-      { id: "ee", name: "EE Head", sub: "GAP+FC", deep: false },
+      { id: "ee", name: "EE Head", sub: "BR_EE→11", deep: false },
       { id: "conv4", name: "Conv4", sub: "8×8×64", deep: true },
-      { id: "conv5", name: "Conv5", sub: "8×8×64", deep: true },
-      { id: "conv6", name: "Conv6", sub: "8×8×32", deep: true },
+      { id: "dw5", name: "DW5+PW5", sub: "8×8×96", deep: true },
+      { id: "dw6", name: "DW6+PW6", sub: "8×8×32", deep: true },
       { id: "deep", name: "Deep Head", sub: "GAP+FC", deep: true },
+    ],
+    isa: [
+      { pc: 0, op: "CONV3X3", detail: "3→32 +P", group: "fast" },
+      { pc: 1, op: "CONV3X3", detail: "32→32 +P", group: "fast" },
+      { pc: 2, op: "CONV3X3", detail: "32→32", group: "fast" },
+      { pc: 3, op: "GAP_FC", detail: "EE 32→4", group: "fast" },
+      { pc: 4, op: "BR_EE", detail: "→PC=11", group: "fast" },
+      { pc: 5, op: "CONV3X3", detail: "32→64", group: "deep" },
+      { pc: 6, op: "DW3X3", detail: "64→64", group: "deep" },
+      { pc: 7, op: "PW1X1", detail: "64→96", group: "deep" },
+      { pc: 8, op: "DW3X3", detail: "96→96", group: "deep" },
+      { pc: 9, op: "PW1X1", detail: "96→32", group: "deep" },
+      { pc: 10, op: "GAP_FC", detail: "DP 32→4", group: "deep" },
+      { pc: 11, op: "HALT", detail: "Stream", group: "fast" },
+      { pc: 12, op: "HALT", detail: "pad", group: "pad" },
+      { pc: 13, op: "HALT", detail: "pad", group: "pad" },
+      { pc: 14, op: "HALT", detail: "pad", group: "pad" },
+      { pc: 15, op: "HALT", detail: "pad", group: "pad" },
     ],
   };
 
@@ -65,6 +84,7 @@
     baudSelect: document.getElementById("baudSelect"),
     connectBtn: document.getElementById("connectBtn"),
     sendFrameBtn: document.getElementById("sendFrameBtn"),
+    zeroSkipToggle: document.getElementById("zeroSkipToggle"),
     mockToggle: document.getElementById("mockToggle"),
     autoPlayBtn: document.getElementById("autoPlayBtn"),
     resetStatsBtn: document.getElementById("resetStatsBtn"),
@@ -133,6 +153,7 @@
     protocolTelemetry: document.getElementById("protocolTelemetry"),
     pipelineSummary: document.getElementById("pipelineSummary"),
     pipelineStages: document.getElementById("pipelineStages"),
+    isaGrid: document.getElementById("isaGrid"),
     hwTargetsVal: document.getElementById("hwTargetsVal"),
     hwDspVal: document.getElementById("hwDspVal"),
     hwBramVal: document.getElementById("hwBramVal"),
@@ -150,6 +171,7 @@
     dataset: null,
     dataSource: "fallback",
     mockMode: true,
+    zeroSkipEn: true,
     selectedSampleIdx: 0,
     customImage: null,
     opacity: 0.62,
@@ -641,7 +663,7 @@
     const thrBytes = formatHexBytes(buildThresholdCommand(state.activeThreshold));
     dom.thrCmdBadge.textContent = `TX ${thrBytes}`;
     dom.hwUartVal.textContent =
-      `IMG 0x5AA5 + 3,072B · THR 0x5AB5 + i16 · RX 0xAA55 + ${getPacketLen().toLocaleString("en-US")}B`;
+      `SPI0 20M / UART 115.2k · 0x5AA5/B5/C5/D5 · RX ${getPacketLen().toLocaleString("en-US")}B`;
   }
 
   function updateConnectionUI() {
@@ -996,10 +1018,30 @@
     }
   }
 
+  function renderIsaGrid(isFast) {
+    if (!dom.isaGrid) return;
+    dom.isaGrid.innerHTML = "";
+    HW_CONFIG.isa.forEach((ins) => {
+      const cell = document.createElement("div");
+      let cls = "isa-cell";
+      if (ins.group === "pad") {
+        cls += " is-pad";
+      } else if (ins.group === "deep") {
+        cls += isFast ? " is-pad" : " is-deep";
+      } else {
+        cls += " is-fast";
+      }
+      cell.className = cls;
+      cell.title = `PC=${ins.pc} ${ins.op} ${ins.detail}`;
+      cell.innerHTML = `<strong>${ins.pc}:${ins.op}</strong> ${ins.detail}`;
+      dom.isaGrid.appendChild(cell);
+    });
+  }
+
   function updatePipelineUI(isFast) {
     dom.pipelineSummary.textContent = isFast
-      ? "Conv1–3 → FC_EE (Conv4–6 Skipped)"
-      : "Conv1–3 → EE Miss → Conv4–6 → FC_DEEP";
+      ? "PC 0–4 → PC 11 (Conv4 / DS5–6 Skipped)"
+      : "PC 0–4 → PC 5–10 → PC 11 HALT";
 
     const deepSet = new Set(HW_CONFIG.layers.filter((l) => l.deep).map((l) => l.id));
     dom.pipelineStages.querySelectorAll(".pipe-node").forEach((node) => {
@@ -1011,6 +1053,7 @@
         node.classList.add(deepSet.has(st) ? "is-run-deep" : "is-run-fast");
       }
     });
+    renderIsaGrid(isFast);
   }
 
   function updatePreviewBadges() {
@@ -1057,7 +1100,7 @@
     dom.predClassName.textContent = CLASS_NAMES[pkt.predClass];
     dom.pathIndicator.className = `path-indicator ${isFast ? "path-fast" : "path-deep"}`;
     dom.pathMainLabel.textContent = isFast ? "FAST EXIT" : "DEEP PATH";
-    dom.pathSubLabel.textContent = isFast ? "Conv Block 1 (3-Conv)" : "Full 6-Conv Backbone";
+    dom.pathSubLabel.textContent = isFast ? "PC 0–4 (3-Conv Trunk)" : "PC 0–10 (Hybrid + DSConv)";
 
     if (state.customImage) {
       dom.truthMatchBadge.className = state.mockMode ? "badge badge-warn" : "badge badge-connected";
@@ -1098,8 +1141,10 @@
     const avgSpeedup = avgCycles > 0 ? baseline / avgCycles : 1;
     const fastRatioPct = (state.stats.fastFrames / Math.max(1, state.stats.totalFrames)) * 100;
 
+    const fps = pkt.cycleCount > 0 ? Math.round(HW_CONFIG.clockHz / pkt.cycleCount) : 0;
     dom.cycleCountVal.textContent = pkt.cycleCount.toLocaleString("en-US");
-    dom.latencyMsVal.textContent = latencyMs.toFixed(3);
+    dom.latencyMsVal.textContent = `${latencyMs.toFixed(3)}`;
+    dom.latencyLabel.textContent = `Latency @ ${(HW_CONFIG.clockHz / 1_000_000).toFixed(0)} MHz (${fps.toLocaleString("en-US")} FPS)`;
     dom.instSpeedupVal.textContent = `${instSpeedup.toFixed(2)}×`;
     dom.baselineLabel.textContent = `vs ${baseline.toLocaleString("en-US")} Deep`;
     dom.avgSpeedupVal.textContent = `${avgSpeedup.toFixed(2)}×`;
@@ -1244,6 +1289,7 @@
     let logits;
     let fm;
     let cycles;
+    const zskipScale = state.zeroSkipEn ? 1.0 : 1.297;
 
     if (stressed) {
       const stressPenaltyFactor =
@@ -1274,7 +1320,7 @@
     } else if (hasDualPaths) {
       logits = exitFlag === 1 ? sample.ee_logits : sample.deep_logits;
       fm = exitFlag === 1 ? sample.ee_fm : sample.deep_fm;
-      cycles = exitFlag === 1 ? fastCyc : deepCyc;
+      cycles = Math.round((exitFlag === 1 ? fastCyc : deepCyc) * zskipScale);
       state.lastMockKind = "bitexact";
     } else {
       const trainedThr = Number.isFinite(state.dataset.ee_threshold)
@@ -1283,7 +1329,7 @@
       const matchesDefault = exitFlag === sample.exit_flag;
       logits = sample.logits;
       fm = sample.fm;
-      cycles = exitFlag === 1 ? fastCyc : deepCyc;
+      cycles = Math.round((exitFlag === 1 ? fastCyc : deepCyc) * zskipScale);
       state.lastMockKind = matchesDefault || thr === trainedThr ? "bitexact" : "approx_thr";
     }
 
@@ -1833,6 +1879,27 @@
       if (file) loadCustomImageFile(file);
     });
 
+    if (dom.zeroSkipToggle) {
+      dom.zeroSkipToggle.addEventListener("change", async () => {
+        state.zeroSkipEn = dom.zeroSkipToggle.checked;
+        const flagByte = state.zeroSkipEn ? 0x01 : 0x00;
+        const cmd = new Uint8Array([HW_CONFIG.txZskipHeader[0], HW_CONFIG.txZskipHeader[1], flagByte]);
+        if (state.serial.connected) {
+          try {
+            await writeSerialBytes(cmd);
+            setStatus(`Zero-Skip ${state.zeroSkipEn ? "enabled" : "disabled"} (${formatHexBytes(cmd)}).`);
+          } catch (err) {
+            setStatus(`Zero-Skip UART TX failed: ${err && err.message ? err.message : "write error"}`);
+          }
+        } else {
+          setStatus(
+            `Zero-Skip ${state.zeroSkipEn ? "ON (~23% fewer cycles)" : "OFF (all MAC taps executed)"} · TX ${formatHexBytes(cmd)} ready.`
+          );
+          if (state.mockMode) runMockInferenceForCurrentInput();
+        }
+      });
+    }
+
     dom.mockToggle.addEventListener("change", () => {
       state.mockMode = dom.mockToggle.checked;
       updateConnectionUI();
@@ -1932,6 +1999,7 @@
   async function init() {
     syncBaudOptions();
     renderPipelineNodes();
+    renderIsaGrid(true);
     bindEvents();
     await loadDataset();
     setThresholdValue(HW_CONFIG.defaultThreshold, false);

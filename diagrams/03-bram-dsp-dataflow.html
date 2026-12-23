@@ -3,23 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BRAM &amp; DSP48E1 Dataflow · Architecture</title>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <title>v3 BRAM, Zero-Skip &amp; 2-Pixel WP486 DSP Dataflow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --color-paper:       #f7f7f4;
-      --color-paper-2:     #ecece8;
-      --color-ink:         #2b2b2b;
-      --color-muted:       #4a4a4a;
-      --color-soft:        #5c5c5c;
-      --color-accent:      #111111;
-      --color-accent-tint: rgba(17,17,17,0.08);
-      --font-sans:         'Geist', system-ui, sans-serif;
-      --font-serif:        'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
-      --font-mono:         'Geist Mono', ui-monospace, monospace;
+      --color-paper: #f7f7f4;
+      --color-ink: #2b2b2b;
+      --color-muted: #4a4a4a;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
     }
-
     body {
       font-family: var(--font-sans);
       background: var(--color-paper);
@@ -30,10 +25,8 @@
       justify-content: center;
       padding: 3rem 2rem;
     }
-
     .frame { max-width: 1320px; width: 100%; }
     .diagram-container { width: 100%; overflow-x: auto; }
-
     .eyebrow {
       font-family: var(--font-mono);
       font-size: 0.66rem;
@@ -43,7 +36,6 @@
       color: var(--color-muted);
       margin-bottom: 0.5rem;
     }
-
     h1 {
       font-family: var(--font-serif);
       font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
@@ -53,163 +45,133 @@
       color: var(--color-ink);
       margin-bottom: 1.5rem;
     }
-
     svg { width: 100%; min-width: 1296px; display: block; }
-    @media print {
-      .diagram-container { overflow-x: visible; }
-      svg { min-width: 0; }
-    }
   </style>
 </head>
 <body>
   <div class="frame">
-    <p class="eyebrow">Data Flow · Phase 4 Memory &amp; Compute</p>
-    <h1>BRAM &amp; DSP48E1 Streaming Dataflow</h1>
+    <p class="eyebrow">Data Flow · v3 Zero-Skip + 2-Pixel WP486 SIMD + 4-Lane WB</p>
+    <h1>BRAM &amp; Dual-INT8 DSP48E1 Streaming Dataflow</h1>
 
     <div class="diagram-container">
-      <svg viewBox="0 0 1296 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="bram-dsp-dataflow-title bram-dsp-dataflow-desc">
-        <title id="bram-dsp-dataflow-title">BRAM &amp; DSP48E1 Streaming Dataflow</title>
-        <desc id="bram-dsp-dataflow-desc">Hardware dataflow showing 256-bit Weight ROM, Bias ROM, and ping-pong feature map BRAMs feeding the 3-row rolling line buffer, the focal 32-lane Dual-INT8 DSP48E1 MAC array (WP486), ReLU and round-shift requantizer, and on-the-fly MaxPool2x2 write-back.</desc>
+      <svg viewBox="0 0 1296 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="df-title df-desc">
+        <title id="df-title">v3 BRAM and Dual-INT8 DSP48E1 Streaming Dataflow</title>
+        <desc id="df-desc">Streaming dataflow showing 64-bit ping-pong FM BRAMs, 47.25 KB 256-bit Weight ROM, and 32-bit Bias ROM feeding the 4-bank Even/Odd line buffer with non-zero bitmask zero-skipping, 2-pixel 32-DSP WP486 MAC array (64 MACs/cyc), 4-lane 2-stage pipelined ReLU/shift post-processor (623 LUTs), and fused 2x2 MaxPool write-back.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a4a4a"/></marker>
           <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#111111"/></marker>
-          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#111111"/></marker>
         </defs>
 
-        <!-- Clean print paper background -->
         <rect width="100%" height="100%" fill="#f7f7f4"/>
 
-        <!-- Zone 1: On-Chip Memory (drawn before arrows and nodes) -->
+        <!-- Zones -->
         <rect x="28" y="60" width="212" height="304" rx="8" fill="rgba(43,43,43,0.02)" stroke="rgba(26,26,26,0.12)" stroke-width="0.8"/>
-        <rect x="40" y="64" width="112" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="96" y="73" fill="#5c5c5c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ON-CHIP MEMORY</text>
+        <rect x="40" y="64" width="128" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="104" y="73" fill="#5c5c5c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ON-CHIP BRAM (22 / 45)</text>
 
-        <!-- Zone 2: Streaming Compute Datapath -->
         <rect x="300" y="60" width="968" height="224" rx="8" fill="rgba(43,43,43,0.02)" stroke="rgba(26,26,26,0.12)" stroke-width="0.8"/>
-        <rect x="312" y="64" width="128" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="376" y="73" fill="#5c5c5c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STREAMING DATAPATH</text>
+        <rect x="312" y="64" width="176" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="400" y="73" fill="#5c5c5c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STREAMING DATAPATH (100 MHz)</text>
 
-        <!-- Connectors (drawn before labels and nodes) -->
-        <!-- 1. Ping-Pong FM BRAMs -> 3-Row Rolling Line Buffer -->
-        <line x1="224" y1="128" x2="316" y2="128" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
-
-        <!-- 2. 3-Row Rolling Line Buffer -> 32-Lane INT8 MAC Array (L-path into top) -->
-        <path d="M 492,128 H 658 Q 666,128 666,136 V 180" fill="none" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
-
-        <!-- 3. Weight ROM -> 32-Lane INT8 MAC Array (straight horizontal) -->
-        <line x1="224" y1="220" x2="572" y2="220" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
-
-        <!-- 4. Bias ROM -> 32-Lane INT8 MAC Array (L-path into bottom) -->
+        <!-- Connectors -->
+        <line x1="224" y1="128" x2="312" y2="128" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 498,128 H 658 Q 666,128 666,136 V 180" fill="none" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="224" y1="220" x2="564" y2="220" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
         <path d="M 224,312 H 658 Q 666,312 666,304 V 256" fill="none" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
-
-        <!-- 5. 32-Lane INT8 MAC Array -> ReLU + Requantizer (focal compute output) -->
-        <line x1="760" y1="220" x2="836" y2="220" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
-
-        <!-- 6. ReLU + Requantizer -> MaxPool2x2 / Write-Back -->
-        <line x1="1004" y1="220" x2="1076" y2="220" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
-
-        <!-- 7. MaxPool2x2 / Write-Back -> Ping-Pong FM BRAMs (dashed return loop along top) -->
+        <line x1="768" y1="220" x2="836" y2="220" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <line x1="1012" y1="220" x2="1076" y2="220" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
         <path d="M 1164,184 V 44 Q 1164,36 1156,36 H 192 Q 184,36 184,44 V 92" fill="none" stroke="#4a4a4a" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
 
-        <!-- Arrow labels (opaque paper mask, 8px gap from connector stroke) -->
-        <rect x="236" y="108" width="68" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="270" y="117" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ROW STREAM</text>
+        <!-- Labels -->
+        <rect x="236" y="108" width="66" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="269" y="117" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">64b PREFETCH</text>
 
-        <rect x="536" y="108" width="76" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="574" y="117" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">3X3 ACT WIN</text>
+        <rect x="528" y="108" width="110" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="583" y="117" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2-PX + NZ-SKIP MASK</text>
 
-        <rect x="364" y="200" width="68" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="398" y="209" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">256-BIT W</text>
+        <rect x="358" y="200" width="76" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="396" y="209" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">256-BIT W</text>
 
-        <rect x="360" y="292" width="76" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="398" y="301" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">32-BIT BIAS</text>
+        <rect x="358" y="292" width="76" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="396" y="301" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">32-BIT BIAS</text>
 
-        <rect x="766" y="200" width="64" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="798" y="209" fill="#111111" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">32X INT32</text>
+        <rect x="772" y="200" width="60" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="802" y="209" fill="#111111" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SHADOW ACC</text>
 
-        <rect x="1012" y="200" width="56" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="1040" y="209" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">INT8 ACT</text>
+        <rect x="1016" y="200" width="56" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="1044" y="209" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">4x INT8</text>
 
-        <rect x="628" y="16" width="84" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="670" y="25" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PING-PONG WB</text>
+        <rect x="614" y="16" width="112" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="670" y="25" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">OVERLAPPED 64b WB</text>
 
-        <!-- Node 1: Ping-Pong FM BRAMs (store) -->
-        <rect x="44" y="92" width="180" height="72" rx="6" fill="#f7f7f4"/>
+        <!-- Memory nodes -->
         <rect x="44" y="92" width="180" height="72" rx="6" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
         <rect x="52" y="100" width="36" height="12" rx="2" fill="transparent" stroke="rgba(74,74,74,0.45)" stroke-width="0.8"/>
-        <text x="70" y="109" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BRAM</text>
+        <text x="70" y="109" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">BRAM</text>
         <text x="134" y="132" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Ping-Pong FM BRAMs</text>
-        <text x="134" y="148" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">IMG 4K · A 8K · B 4K</text>
+        <text x="134" y="148" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">IMG 4K · A 8K · B 8K</text>
 
-        <!-- Node 2: Weight ROM (store) -->
-        <rect x="44" y="184" width="180" height="72" rx="6" fill="#f7f7f4"/>
         <rect x="44" y="184" width="180" height="72" rx="6" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
         <rect x="52" y="192" width="32" height="12" rx="2" fill="transparent" stroke="rgba(74,74,74,0.45)" stroke-width="0.8"/>
-        <text x="68" y="201" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ROM</text>
+        <text x="68" y="201" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ROM</text>
         <text x="134" y="224" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Weight ROM</text>
-        <text x="134" y="240" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">256b x 2907 · 90.8 KB</text>
+        <text x="134" y="240" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">256b x 1512 · 47.25 KB</text>
 
-        <!-- Node 3: Bias ROM (store) -->
-        <rect x="44" y="276" width="180" height="72" rx="6" fill="#f7f7f4"/>
         <rect x="44" y="276" width="180" height="72" rx="6" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
         <rect x="52" y="284" width="32" height="12" rx="2" fill="transparent" stroke="rgba(74,74,74,0.45)" stroke-width="0.8"/>
-        <text x="68" y="293" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ROM</text>
+        <text x="68" y="293" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ROM</text>
         <text x="134" y="316" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Bias ROM</text>
-        <text x="134" y="332" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">32b x 256 · INT32</text>
+        <text x="134" y="332" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">32b x 448/1024 · 1 BRAM</text>
 
-        <!-- Node 4: 3-Row Rolling Line Buffer (backend) -->
-        <rect x="316" y="92" width="176" height="72" rx="6" fill="#f7f7f4"/>
-        <rect x="316" y="92" width="176" height="72" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
-        <rect x="324" y="100" width="32" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
-        <text x="340" y="109" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BUF</text>
-        <text x="404" y="132" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">3-Row Line Buffer</text>
-        <text x="404" y="148" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">3x512B BRAM18 · roll</text>
+        <!-- Line Buffer -->
+        <rect x="312" y="92" width="186" height="72" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+        <rect x="320" y="100" width="32" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
+        <text x="336" y="109" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">BUF</text>
+        <text x="405" y="132" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">4-Bank Line Buffer</text>
+        <text x="405" y="148" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2 BRAM36 · 96 LUTRAM NZ</text>
 
-        <!-- Node 5: 32-Lane Dual-INT8 MAC Array (focal accent) -->
-        <rect x="572" y="180" width="188" height="76" rx="6" fill="#f7f7f4"/>
-        <rect x="572" y="180" width="188" height="76" rx="6" fill="rgba(17,17,17,0.08)" stroke="#111111" stroke-width="1.6"/>
-        <rect x="580" y="188" width="32" height="12" rx="2" fill="transparent" stroke="rgba(17,17,17,0.50)" stroke-width="0.8"/>
-        <text x="596" y="197" fill="#111111" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DSP</text>
-        <text x="666" y="220" fill="#111111" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">32-Lane INT8 MAC Array</text>
-        <text x="666" y="236" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">16x Dual-INT8 DSP48E1</text>
+        <!-- 2-px WP486 MAC Array (focal) -->
+        <rect x="564" y="180" width="204" height="76" rx="6" fill="rgba(17,17,17,0.08)" stroke="#111111" stroke-width="1.6"/>
+        <rect x="572" y="188" width="32" height="12" rx="2" fill="transparent" stroke="rgba(17,17,17,0.50)" stroke-width="0.8"/>
+        <text x="588" y="197" fill="#111111" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">DSP</text>
+        <text x="666" y="220" fill="#111111" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">2-px WP486 MAC Array</text>
+        <text x="666" y="236" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">32 DSP48E1 · 64 MACs/cyc</text>
 
-        <!-- Node 6: ReLU + Round-Shift Requantizer (backend) -->
-        <rect x="836" y="184" width="168" height="72" rx="6" fill="#f7f7f4"/>
-        <rect x="836" y="184" width="168" height="72" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+        <!-- 4-lane WB Post-Processor -->
+        <rect x="836" y="184" width="176" height="72" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
         <rect x="844" y="192" width="40" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
-        <text x="864" y="201" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">QUANT</text>
-        <text x="920" y="224" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">ReLU + Requantizer</text>
-        <text x="920" y="240" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">round-shift · INT8</text>
+        <text x="864" y="201" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">WB 2S</text>
+        <text x="924" y="224" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">4-Lane Post-Proc</text>
+        <text x="924" y="240" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ReLU+Shift · 623 LUTs</text>
 
-        <!-- Node 7: On-the-Fly MaxPool2x2 / Write-Back (backend) -->
-        <rect x="1076" y="184" width="176" height="72" rx="6" fill="#f7f7f4"/>
+        <!-- MaxPool / Write-back -->
         <rect x="1076" y="184" width="176" height="72" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
         <rect x="1084" y="192" width="36" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
-        <text x="1102" y="201" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">POOL</text>
+        <text x="1102" y="201" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">POOL</text>
         <text x="1164" y="224" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">MaxPool2x2 / WB</text>
-        <text x="1164" y="240" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">on-the-fly 2x2 · WR</text>
+        <text x="1164" y="240" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">fused 2x2 · 64b pack</text>
 
-        <!-- Legend strip -->
+        <!-- Legend -->
         <line x1="28" y1="388" x2="1268" y2="388" stroke="rgba(26,26,26,0.12)" stroke-width="0.8"/>
         <text x="28" y="404" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
 
         <rect x="28" y="420" width="14" height="10" rx="2" fill="rgba(17,17,17,0.08)" stroke="#111111" stroke-width="1.4"/>
-        <text x="48" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Focal DSP48E1 MAC array</text>
+        <text x="48" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Focal 64-MAC DSP48E1 array</text>
 
-        <rect x="216" y="420" width="14" height="10" rx="2" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
-        <text x="236" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">On-chip BRAM / ROM</text>
+        <rect x="232" y="420" width="14" height="10" rx="2" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
+        <text x="252" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">On-chip BRAM / ROM</text>
 
-        <rect x="392" y="420" width="14" height="10" rx="2" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
-        <text x="412" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Streaming pipeline stage</text>
+        <rect x="404" y="420" width="14" height="10" rx="2" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+        <text x="424" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Streaming pipeline stage</text>
 
-        <line x1="588" y1="426" x2="616" y2="426" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
-        <text x="624" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">MAC accumulator output</text>
+        <line x1="600" y1="426" x2="628" y2="426" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <text x="636" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Overlapped accumulator handoff</text>
 
-        <line x1="800" y1="426" x2="828" y2="426" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <text x="836" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Streaming bus</text>
+        <line x1="836" y1="426" x2="864" y2="426" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="872" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Streaming bus</text>
 
-        <line x1="956" y1="426" x2="984" y2="426" stroke="#4a4a4a" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-        <text x="992" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Ping-pong write-back</text>
+        <line x1="984" y1="426" x2="1012" y2="426" stroke="#4a4a4a" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <text x="1020" y="428" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Ping-pong write-back</text>
       </svg>
     </div>
   </div>

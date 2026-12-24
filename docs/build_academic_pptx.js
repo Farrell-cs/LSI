@@ -1,6 +1,6 @@
 const path = require("path");
 const pptxgen = require(path.join(__dirname, "pptx_tools", "node_modules", "pptxgenjs"));
-const { applyTheme } = require("C:/Users/farre/.gemini/config/skills/pptx/scripts/apply_theme.js");
+const { applyTheme } = require(path.join(__dirname, "pptx_tools", "apply_theme.js"));
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT_PPTX = path.join(ROOT, "docs", "LSI_Contest_EarlyExit_CNN.pptx");
@@ -31,7 +31,7 @@ function cell(text, opts = {}) {
   return {
     text: String(text),
     options: {
-      fontSize: opts.fontSize || 11.5,
+      fontSize: opts.fontSize || 11.2,
       bold: !!opts.bold,
       color: opts.color || "18181B",
       fill: { color: opts.fill || "FFFFFF" },
@@ -45,7 +45,7 @@ function cell(text, opts = {}) {
 
 function headerCell(text, align = "left") {
   return cell(text, {
-    fontSize: 11.5,
+    fontSize: 11.2,
     bold: true,
     color: "FFFFFF",
     fill: "18181B",
@@ -56,14 +56,14 @@ function headerCell(text, align = "left") {
 function addCitation(slide, C, text) {
   slide.addText(text, {
     x: M, y: 5.2, w: 8.4, h: 0.28,
-    fontSize: 10.5, color: C.accent5, align: "left", margin: 0, isTextBox: true,
+    fontSize: 10, color: C.accent5, align: "left", margin: 0, isTextBox: true,
   });
 }
 
 async function build() {
   const pres = new pptxgen();
   pres.layout = "LAYOUT_16x9";
-  pres.title = "Pure-PL INT8 Early-Exit CNN with Live X-Ray CAM";
+  pres.title = "Programmable Layer-ISA INT8 Early-Exit CNN with Live X-Ray CAM";
   pres.subject = "30th LSI Design Contest in Hokkaido — 10-Slide Finalist Deck";
   pres.author = "Farrell";
   pres.company = "30th LSI Design Contest";
@@ -80,14 +80,14 @@ async function build() {
   pres.defineSlideMaster({
     title: "ACADEMIC_CONTENT",
     background: { color: C.background1 },
-    slideNumber: { x: 8.95, y: 5.2, w: 0.55, h: 0.28, fontSize: 10.5, color: C.accent5, align: "right" },
+    slideNumber: { x: 8.95, y: 5.2, w: 0.55, h: 0.28, fontSize: 10, color: C.accent5, align: "right" },
     objects: [
       {
         placeholder: {
           options: {
             name: "title", type: "title",
-            x: M, y: 0.22, w: 9.0, h: 0.82,
-            fontSize: 22, bold: true, color: C.text1, valign: "top", align: "left", margin: 0,
+            x: M, y: 0.22, w: 9.0, h: 0.8,
+            fontSize: 21.5, bold: true, color: C.text1, valign: "top", align: "left", margin: 0,
           },
           text: "Action Title",
         },
@@ -95,29 +95,27 @@ async function build() {
     ],
   });
 
-  // =========================================================================
-  // SLIDE 1 / 10: COVER (Dark Obsidian)
-  // =========================================================================
+  // SLIDE 1 / 10: COVER
   {
     const s = pres.addSlide({ masterName: "ACADEMIC_DARK" });
     s.addText("30TH LSI DESIGN CONTEST IN HOKKAIDO  ·  10-SLIDE FINALIST DECK", {
       x: 0.6, y: 0.55, w: 8.8, h: 0.32,
       fontSize: 12, bold: true, color: C.accent3, charSpacing: 2, margin: 0, isTextBox: true,
     });
-    s.addText("Pure-PL INT8 Early-Exit CNN Hits 86.5% Accuracy and\n1.92× Speedup with Live CAM on 7-Series FPGAs", {
+    s.addText("Layer-ISA INT8 Early-Exit CNN Runs at 1,693 FPS\nwith 87.1% Accuracy on Spartan-7 ZERO7", {
       x: 0.6, y: 1.05, w: 8.8, h: 1.55,
       fontSize: 30, bold: true, color: C.background1, align: "left", valign: "top", margin: 0, isTextBox: true,
     });
-    s.addText("6-Layer Dual-INT8 (WP486) 4-Class Animal Accelerator (Cat, Dog, Deer, Horse)\nTargeting AMD Spartan-7 ZERO7 (xc7s25csga225-1) & Digilent Zybo Z7-10 (xc7z010clg400-1)", {
+    s.addText("64-bit Programmable Layer-ISA · 2-Pixel WP486 SIMD (64 MACs/cyc) · Broadcast Zero-Skip · Unified 8×8×32 CAM\nPrimary: Gigafirm ZERO7 (xc7s25csga225-1) · Prototype: Zybo Z7-10 (xc7z010clg400-1) @ 100.0 MHz", {
       x: 0.6, y: 2.68, w: 8.8, h: 0.62,
-      fontSize: 14, color: "D4D4D8", margin: 0, isTextBox: true,
+      fontSize: 13.5, color: "D4D4D8", margin: 0, isTextBox: true,
     });
 
     const stats = [
-      ["86.48%", "CIFAR-4 4k · 74.7% STL-10"],
-      ["1.92×", "Fast Exit · 51.0% exit rate"],
-      ["16 DSPs", "32 MAC/cyc WP486 (20%)"],
-      ["125 MHz", "+0.170 ns WNS · 0.293 W"],
+      ["87.12%", "CIFAR-4 4k · 75.9% STL-10"],
+      ["0.591 ms", "1,693 FPS Fast @ 100 MHz"],
+      ["64 MAC/c", "32 DSP48E1 · 48.9% BRAM"],
+      ["0.347 W", "WNS +0.338 ns · 6,790 LUT"],
     ];
     stats.forEach(([val, lbl], i) => {
       const cx = 0.6 + i * 2.25;
@@ -139,110 +137,104 @@ async function build() {
       x: 0.6, y: 4.98, w: 8.8, h: 0.32,
       fontSize: 12, color: "A1A1AA", margin: 0, isTextBox: true,
     });
-    s.addNotes("[0:00-0:45] Introduce our 30th LSI Design Contest entry: a pure-PL 6-layer INT8 Early-Exit CNN with Xilinx WP486 Dual-INT8 DSP packing and real-time spatial CAM. Highlight the four verified numbers: 86.48% full CIFAR-4 accuracy (0% drop), 1.92x fast-exit speedup, 32 MAC lanes in just 16 DSP48E1 slices, and post-route 125 MHz timing closure at 0.293 W.");
+    s.addNotes("[0:00-0:40] Introduce our v3 30th LSI Design Contest entry: a pure-PL 64-bit Programmable Layer-ISA INT8 Early-Exit CNN running at 100.0 MHz on Spartan-7 ZERO7 and Zybo Z7-10. Highlight 87.12% CIFAR-4 / 75.91% STL-10 accuracy, 0.591 ms (1,693 FPS) Fast Exit, 64 MACs/cyc in 32 DSP48E1, 48.9% BRAM, and 0.347 W post-route.");
   }
 
-  // =========================================================================
-  // SLIDE 2 / 10: MOTIVATION, CONSTRAINTS & DESIGN THESIS
-  // =========================================================================
+  // SLIDE 2 / 10: MOTIVATION & FIVE CORE PILLARS
   {
     const s = pres.addSlide({ masterName: "ACADEMIC_CONTENT" });
-    s.addText("Entry-level Spartan-7 FPGAs force a tight trade-off between speed, accuracy, and live explainability", { placeholder: "title" });
+    s.addText("Five simple PL-only ideas beat hardcoded CNNs on speed, memory, flexibility, and live explainability", { placeholder: "title" });
 
-    s.addText("Contest Constraints & Bottlenecks", {
-      x: M, y: 1.15, w: 4.25, h: 0.34,
+    s.addText("Contest Constraints", {
+      x: M, y: 1.15, w: 4.2, h: 0.34,
       fontSize: 17, bold: true, color: C.accent2, margin: 0, isTextBox: true,
     });
     s.addText([
-      { text: "Rigid static compute: ", options: { bold: true } },
-      { text: "standard CNNs spend full depth on easy and hard frames alike (BranchyNet, 2016).", options: { breakLine: true } },
-      { text: "Strict XC7S25 ceiling: ", options: { bold: true } },
-      { text: "≤ 14,600 LUTs, ≤ 80 DSP48E1, ≤ 45 BRAM36 (202.5 KB), and no ARM PS offload.", options: { breakLine: true } },
+      { text: "Theme — any number of layers: ", options: { bold: true } },
+      { text: "hardcoded FSMs lock you to one fixed graph.", options: { breakLine: true } },
+      { text: "Tight XC7S25 budget: ", options: { bold: true } },
+      { text: "≤ 14,600 LUTs, ≤ 80 DSP48E1, ≤ 45 BRAM36 (202.5 KB), 20 MHz crystal on B13.", options: { breakLine: true } },
       { text: "Unseen contest-day photos: ", options: { bold: true } },
-      { text: "models must generalize beyond CIFAR-10 and show judges where the CNN looks.", options: {} },
+      { text: "real-photo generalization + fast RPi SPI0 I/O + live CAM.", options: {} },
     ], {
-      x: M, y: 1.54, w: 4.25, h: 2.35,
-      fontSize: 15, color: C.text1, bullet: true, paraSpaceAfter: 10, margin: 0, isTextBox: true,
+      x: M, y: 1.54, w: 4.2, h: 2.35,
+      fontSize: 14.8, color: C.text1, bullet: true, paraSpaceAfter: 10, margin: 0, isTextBox: true,
     });
 
-    s.addText("Our Pure-PL Express-Lane Solution", {
-      x: 5.15, y: 1.15, w: 4.35, h: 0.34,
+    s.addText("Our 5-Pillar Pure-PL Solution", {
+      x: 5.1, y: 1.15, w: 4.4, h: 0.34,
       fontSize: 17, bold: true, color: C.accent1, margin: 0, isTextBox: true,
     });
     s.addText([
-      { text: "WP486 Dual-INT8 DSPs: ", options: { bold: true } },
-      { text: "pack 32 INT8 MAC lanes into 16 DSP48E1 slices (2.0 MAC/DSP, 20% of cap).", options: { breakLine: true } },
-      { text: "Zero-float exit gate: ", options: { bold: true } },
-      { text: "integer top-2 logit margin (top1 − top2 ≥ THR) tunable live via UART.", options: { breakLine: true } },
-      { text: "Unified 8×8×32 CAM bus: ", options: { bold: true } },
-      { text: "both paths share one GAP+FC head and one 2,065-byte UART CAM packet.", options: {} },
+      { text: "64-bit Layer-ISA (prog_mem): ", options: { bold: true } },
+      { text: "16 instructions, live-reloadable via 0x5A 0xC5.", options: { breakLine: true } },
+      { text: "2-px WP486 SIMD + 4-lane WB: ", options: { bold: true } },
+      { text: "64 MACs/cyc in 32 DSPs; u_wb cut 72.4% to 623 LUTs.", options: { breakLine: true } },
+      { text: "Zero-Skip + Early Exit + SPI0: ", options: { bold: true } },
+      { text: "−22.9% cycles on IMG 5; 20 MHz SPI0 (~1.2 ms RX) + 8×8×32 CAM.", options: {} },
     ], {
-      x: 5.15, y: 1.54, w: 4.35, h: 2.35,
-      fontSize: 15, color: C.text1, bullet: true, paraSpaceAfter: 10, margin: 0, isTextBox: true,
+      x: 5.1, y: 1.54, w: 4.4, h: 2.35,
+      fontSize: 14.8, color: C.text1, bullet: true, paraSpaceAfter: 10, margin: 0, isTextBox: true,
     });
 
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, {
       x: M, y: 4.12, w: 9.0, h: 0.88,
       fill: { color: "F4F4F5" }, line: { color: "0F766E", pt: 1.5 }, rectRadius: 0.06,
     });
-    s.addText("Core Analogy — Airport Express Lane: Clear animal photos exit right after Conv3 with 97.0% precision on CIFAR-4, while ambiguous photos continue through Conv4–6 — yet both emit the exact same 8×8×32 CAM grid.", {
+    s.addText("Analogy — Smart Assembly Line with an Express Exit: A mini-CPU issues whole-layer instructions. Clear animals exit right after conv3 (97.2% precision on CIFAR-4), while harder photos continue through hybrid DSConv layers.", {
       x: 0.7, y: 4.2, w: 8.6, h: 0.72,
-      fontSize: 14, bold: true, color: C.text1, align: "center", valign: "middle", margin: 0, isTextBox: true,
+      fontSize: 13.8, bold: true, color: C.text1, align: "center", valign: "middle", margin: 0, isTextBox: true,
     });
 
-    addCitation(s, C, "Sources: Teerapittayanon et al. (ICPR 2016); Zhou et al. (CVPR 2016); Xilinx WP486 (2017); AMD DS180.");
-    s.addNotes("[0:45-1:40] Frame the problem and solution cleanly. Standard CNNs waste cycles on clear images, Spartan-7 ZERO7 has hard silicon caps and no ARM core, and contest day uses unseen real photos. Our express-lane design packs 32 MACs into 16 DSPs, exits clear frames early with an integer margin check, and streams a unified 8x8x32 CAM map from both paths.");
+    addCitation(s, C, "Sources: Xilinx WP486 (2017); BranchyNet (ICPR 2016); CAM (CVPR 2016); MobileNets (2017); AMD DS180.");
+    s.addNotes("[0:40-1:35] Present the five pillars with the smart assembly line analogy.");
   }
 
-  // =========================================================================
-  // SLIDE 3 / 10: 6-LAYER INT8 QAT ARCHITECTURE & PUBLIC TRAINING
-  // =========================================================================
+  // SLIDE 3 / 10: 64-BIT LAYER-ISA & HYBRID DSCONV MODEL
   {
     const s = pres.addSlide({ masterName: "ACADEMIC_CONTENT" });
-    s.addText("Six-layer power-of-two QAT fits 91.1 KB of INT8 weights with unified 8×8×32 spatial CAM", { placeholder: "title" });
+    s.addText("Hybrid dense + DSConv program fits 47.5 KB of INT8 weights inside 16×64-bit Layer-ISA microcode", { placeholder: "title" });
 
     const rows = [
-      [headerCell("Stage"), headerCell("Output"), headerCell("Config"), headerCell("Weights", "right"), headerCell("Shift", "center"), headerCell("Path")],
-      [cell("Conv1 + Pool", { bold: true }), cell("16×16×32"), cell("3×3, s=1, Max 2×2"), cell("864 B", { align: "right" }), cell(">> 7", { align: "center" }), cell("Trunk")],
-      [cell("Conv2 + Pool", { bold: true, fill: "F4F4F5" }), cell("8×8×32", { fill: "F4F4F5" }), cell("3×3, s=1, Max 2×2", { fill: "F4F4F5" }), cell("9,216 B", { align: "right", fill: "F4F4F5" }), cell(">> 6", { align: "center", fill: "F4F4F5" }), cell("Trunk", { fill: "F4F4F5" })],
-      [cell("Conv3", { bold: true }), cell("8×8×32"), cell("3×3, s=1, pad=1"), cell("9,216 B", { align: "right" }), cell(">> 8", { align: "center" }), cell("Trunk")],
-      [cell("EE Head (Gate)", { bold: true, color: "0F766E", fill: "CCFBF1" }), cell("4 logits", { bold: true, color: "0F766E", fill: "CCFBF1" }), cell("GAP(>>6) + 32×4", { color: "0F766E", fill: "CCFBF1" }), cell("128 B", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell(">> 5", { align: "center", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("Fast Exit", { bold: true, color: "0F766E", fill: "CCFBF1" })],
-      [cell("Conv4 / 5 / 6", { bold: true }), cell("8×8×64→64→32"), cell("3×3, s=1, pad=1"), cell("73,728 B", { align: "right" }), cell("6 / 8 / 9", { align: "center" }), cell("Deep Only", { color: "B45309", bold: true })],
-      [cell("Deep Head", { bold: true, fill: "FEF3C7", color: "B45309" }), cell("4 logits", { fill: "FEF3C7", color: "B45309" }), cell("GAP(>>6) + 32×4", { fill: "FEF3C7", color: "B45309" }), cell("128 B", { align: "right", fill: "FEF3C7", color: "B45309" }), cell(">> 5", { align: "center", fill: "FEF3C7", color: "B45309" }), cell("Deep Out", { color: "B45309", bold: true, fill: "FEF3C7" })],
+      [headerCell("PC", "center"), headerCell("Opcode"), headerCell("Shape"), headerCell("Weights", "right"), headerCell("Shift", "center"), headerCell("ReLU Zeros", "right")],
+      [cell("0", { align: "center", bold: true }), cell("CONV3X3"), cell("32×32×3 → 16×16×32 +P"), cell("864 B", { align: "right" }), cell(">> 7", { align: "center" }), cell("0.6%", { align: "right" })],
+      [cell("1–2", { align: "center", fill: "F4F4F5" }), cell("CONV3X3", { fill: "F4F4F5" }), cell("16→8 +P, 8×8×32", { fill: "F4F4F5" }), cell("18,432 B", { align: "right", fill: "F4F4F5" }), cell("7 / 8", { align: "center", fill: "F4F4F5" }), cell("40–50%", { align: "right", fill: "F4F4F5" })],
+      [cell("3–4", { align: "center", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("GAP_FC + BR", { bold: true, color: "0F766E", fill: "CCFBF1" }), cell("EE 32→4, →PC=11", { bold: true, color: "0F766E", fill: "CCFBF1" }), cell("128 B", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell(">> 5", { align: "center", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("THR=34", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" })],
+      [cell("5", { align: "center", bold: true }), cell("CONV3X3"), cell("8×8×32 → 8×8×64"), cell("18,432 B", { align: "right" }), cell(">> 7", { align: "center" }), cell("81.4%", { align: "right", bold: true, color: "0F766E" })],
+      [cell("6–7", { align: "center", fill: "F4F4F5" }), cell("DW5 + PW5", { fill: "F4F4F5" }), cell("64 → 64 → 96", { fill: "F4F4F5" }), cell("6,720 B", { align: "right", fill: "F4F4F5" }), cell("7 / 7", { align: "center", fill: "F4F4F5" }), cell("52–57%", { align: "right", fill: "F4F4F5" })],
+      [cell("8–10", { align: "center", bold: true, color: "B45309", fill: "FEF3C7" }), cell("DW6+PW6+FC", { bold: true, color: "B45309", fill: "FEF3C7" }), cell("96 → 32 → 4 logits", { bold: true, color: "B45309", fill: "FEF3C7" }), cell("4,064 B", { align: "right", bold: true, color: "B45309", fill: "FEF3C7" }), cell("7 / 5", { align: "center", bold: true, color: "B45309", fill: "FEF3C7" }), cell("62–64%", { align: "right", bold: true, color: "B45309", fill: "FEF3C7" })],
     ];
 
     s.addTable(rows, {
-      x: M, y: 1.18, w: 6.2, h: 3.72,
-      colW: [1.3, 1.15, 1.35, 0.85, 0.7, 0.85],
-      rowH: [0.42, 0.52, 0.52, 0.52, 0.56, 0.58, 0.52],
+      x: M, y: 1.15, w: 6.35, h: 3.72,
+      colW: [0.65, 1.15, 1.85, 0.9, 0.72, 1.08],
+      rowH: [0.42, 0.52, 0.52, 0.56, 0.52, 0.52, 0.56],
     });
 
-    s.addText("Public-Only QAT Pipeline", {
-      x: 6.9, y: 1.18, w: 2.6, h: 0.34,
-      fontSize: 16.5, bold: true, color: C.accent1, margin: 0, isTextBox: true,
+    s.addText("Public-Only QAT + CLE", {
+      x: 7.05, y: 1.15, w: 2.45, h: 0.34,
+      fontSize: 16, bold: true, color: C.accent1, margin: 0, isTextBox: true,
     });
     s.addText([
-      { text: "Strictly public splits: ", options: { bold: true } },
-      { text: "CIFAR-4 (19k train / 1k val / 4k test) + STL-10 real photos (1.8k / 0.2k / 3.2k).", options: { breakLine: true } },
       { text: "Zero test leakage: ", options: { bold: true } },
-      { text: "QAT checkpoint & THR=34 picked strictly on train-carved validation.", options: { breakLine: true } },
-      { text: "100% integer math: ", options: { bold: true } },
-      { text: "BatchNorm folded; 120 FP32 + 40 QAT epochs; power-of-2 shifts + FC >> 5.", options: {} },
+      { text: "CIFAR-4 (19k/1k/4k), STL-10 (1.8k/0.2k/3.2k), Oxford-IIIT Pet trainval (balanced 25% each).", options: { breakLine: true } },
+      { text: "CLE + INT8 QAT: ", options: { bold: true } },
+      { text: "Cross-Layer Equalization + BN folding + power-of-2 shifts.", options: { breakLine: true } },
+      { text: "100% unified CAM: ", options: { bold: true } },
+      { text: "both exits end at 8×8×32 (2,048 B FM / 2,065 B pkt).", options: {} },
     ], {
-      x: 6.9, y: 1.58, w: 2.6, h: 3.3,
-      fontSize: 14, color: C.text1, bullet: true, paraSpaceAfter: 11, margin: 0, isTextBox: true,
+      x: 7.05, y: 1.56, w: 2.45, h: 3.3,
+      fontSize: 13.5, color: C.text1, bullet: true, paraSpaceAfter: 10, margin: 0, isTextBox: true,
     });
 
-    addCitation(s, C, "Total weights: 93,024 B conv (2,907 × 256-bit ROM words) + 256 B FC = 93,280 B (91.1 KB) + 256 INT32 biases.");
-    s.addNotes("[1:40-2:40] Walk through the 6-layer INT8 architecture. Every output channel count is a multiple of 32 for 100% 32-lane MAC utilization. Both Conv3 (Fast Exit) and Conv6 (Deep Path) produce an 8x8x32 feature tensor. Training uses strictly public CIFAR-10 and STL-10 animal splits with zero test leakage.");
+    addCitation(s, C, "Total weights: 1,512 × 256-bit conv (48,384 B = 47.25 KB) + 256 B FC = 48,640 B (47.5 KB) + 448 INT32 biases. PC=11..15 = HALT.");
+    s.addNotes("[1:35-2:35] Explain why we kept conv1-4 dense and made conv5-6 depthwise-separable, and point out 81.4% ReLU zeros in conv4.");
   }
 
-  // =========================================================================
-  // SLIDE 4 / 10: PURE-PL RTL MICROARCHITECTURE & WP486 DATAFLOW
-  // =========================================================================
+  // SLIDE 4 / 10: RTL MICROARCHITECTURE & WP486 DATAFLOW
   {
     const s = pres.addSlide({ masterName: "ACADEMIC_CONTENT" });
-    s.addText("One 32-lane Dual-INT8 MAC array (16 DSP48E1) and rolling 3-row line buffers execute all 6 layers", { placeholder: "title" });
+    s.addText("2-pixel WP486 SIMD, 4-lane pipelined WB (−72.4% LUTs), and zero-skip run inside 22/45 BRAM36", { placeholder: "title" });
 
     s.addImage({
       path: path.join(ROOT, "diagrams", "01-rtl-block-diagram.png"),
@@ -253,48 +245,46 @@ async function build() {
       x: M, y: 3.43, w: 5.95, h: 1.66,
     });
 
-    s.addText("Hardware Reuse Pillars", {
+    s.addText("Key RTL Optimizations", {
       x: 6.65, y: 1.15, w: 2.85, h: 0.34,
-      fontSize: 16.5, bold: true, color: C.accent1, margin: 0, isTextBox: true,
+      fontSize: 16, bold: true, color: C.accent1, margin: 0, isTextBox: true,
     });
     s.addText([
-      { text: "WP486 Dual-INT8 DSPs: ", options: { bold: true } },
-      { text: "16 DSP48E1 slices execute 32 INT8 MACs/clk with exact borrow correction.", options: { breakLine: true } },
-      { text: "Rolling 3-row buffer: ", options: { bold: true } },
-      { text: "3× 512 B RAMB18 banks cache full rows (max 512 B) to cut FM reads ~3×.", options: { breakLine: true } },
-      { text: "Safe UART control: ", options: { bold: true } },
-      { text: "!busy guards IMG writes (0x5AA5); 0x5AB5 latches INT16 EE_THR live.", options: {} },
+      { text: "64 MACs/cyc (32 DSPs): ", options: { bold: true } },
+      { text: "2 neighboring pixels share 1 weight word via WP486 pre-adder packing.", options: { breakLine: true } },
+      { text: "4-lane 2-stage WB: ", options: { bold: true } },
+      { text: "u_wb shrunk 2,254 → 623 LUTs (−72.4%), closing 100.0 MHz.", options: { breakLine: true } },
+      { text: "4-bank LB + NZ mask: ", options: { bold: true } },
+      { text: "registered 1-bit zero-skip check skips all 64 MACs in 1 gate.", options: {} },
     ], {
-      x: 6.65, y: 1.55, w: 2.85, h: 3.45,
-      fontSize: 14.5, color: C.text1, bullet: true, paraSpaceAfter: 12, margin: 0, isTextBox: true,
+      x: 6.65, y: 1.56, w: 2.85, h: 3.4,
+      fontSize: 14, color: C.text1, bullet: true, paraSpaceAfter: 12, margin: 0, isTextBox: true,
     });
 
-    addCitation(s, C, "Pure Verilog-2001 PL RTL: mac_array_32.v, conv_layer_ctrl.v, early_exit_head.v, result_streamer.v, early_exit_cnn_top.v.");
-    s.addNotes("[2:40-3:45] Explain the top-level block diagram (top) and streaming memory/compute datapath (bottom). Using Xilinx WP486 pre-adder packing, we fit 32 INT8 MAC lanes into just 16 DSP48E1 slices. Ping-pong BRAMs (IMG 4KB, FM_A 8KB, FM_B 4KB) and a 3x512B rolling line buffer run all 6 layers without external DDR or Zynq PS.");
+    addCitation(s, C, "Modules: early_exit_cnn_top, conv_layer_ctrl, mac_array_2px, wb_postproc_8, line_buffer_4bank, spi_slave, zero7_top, zybo_top.");
+    s.addNotes("[2:35-3:40] Walk through the Layer-ISA block diagram and streaming dataflow with WP486, 4-lane WB, and non-zero bitmask skipping.");
   }
 
-  // =========================================================================
-  // SLIDE 5 / 10: EARLY-EXIT FSM, XSIM BIT-EXACTNESS & CYCLE SPEEDUP
-  // =========================================================================
+  // SLIDE 5 / 10: FSM, 7/7 XSIM & ZERO-SKIP SPEEDUP
   {
     const s = pres.addSlide({ masterName: "ACADEMIC_CONTENT" });
-    s.addText("Early exit cuts latency from 361,249 to 187,857 cycles (1.92× faster) with 4/4 XSim suites bit-exact", { placeholder: "title" });
+    s.addText("100 MHz latency hits 0.591 ms (1,693 FPS) with zero-skip saving 22.9% and 7/7 XSim suites bit-exact", { placeholder: "title" });
 
     s.addChart(pres.charts.BAR, [
       {
-        name: "Cycles",
-        labels: ["Fast Exit\n(Conv1–3)", "CIFAR-4 Avg\n(51.0% EE)", "STL-10 Avg\n(41.7% EE)", "Deep Path\n(Full 6-Conv)"],
-        values: [187857, 272854, 288910, 361249],
+        name: "Cycles @ 100 MHz",
+        labels: ["Fast Exit\n(0.591 ms)", "C4 Avg THR=34\n(0.713 ms)", "Deep Path\n(0.849 ms)", "IMG 5 No-ZSkip\n(1.151 ms)"],
+        values: [59057, 71308, 84914, 115096],
       },
     ], {
       x: M, y: 1.12, w: 5.5, h: 2.6,
       barDir: "col",
-      chartColors: ["0F766E", "3F3F46", "71717A", "B45309"],
+      chartColors: ["0F766E", "3F3F46", "B45309", "71717A"],
       barGrouping: "clustered",
       showTitle: true,
-      title: "Measured Inference Latency (Vivado 2026.1 XSim)",
+      title: "Measured Inference Cycles (Vivado 2026.1 XSim @ 100 MHz)",
       titleFontFace: "+mj-lt",
-      titleFontSize: 12,
+      titleFontSize: 11.5,
       titleColor: "18181B",
       showLegend: false,
       showValue: true,
@@ -303,12 +293,12 @@ async function build() {
       dataLabelFontSize: 10.5,
       dataLabelColor: "18181B",
       catAxisLabelFontFace: "+mn-lt",
-      catAxisLabelFontSize: 10,
+      catAxisLabelFontSize: 9.5,
       catAxisLabelColor: "18181B",
       valAxisLabelFontFace: "+mn-lt",
       valAxisLabelFontSize: 9.5,
       valAxisLabelColor: "52525B",
-      valAxisMaxVal: 420000,
+      valAxisMaxVal: 135000,
       valGridLine: { color: "D4D4D8", size: 0.75 },
       catGridLine: { style: "none" },
       chartArea: { fill: { color: "FFFFFF" } },
@@ -319,40 +309,37 @@ async function build() {
       x: M, y: 3.76, w: 5.5, h: 1.38,
     });
 
-    s.addText("4/4 XSim Test Suites Passed", {
+    s.addText("7 / 7 XSim Suites Passed", {
       x: 6.22, y: 1.15, w: 3.28, h: 0.34,
-      fontSize: 16.5, bold: true, color: C.accent1, margin: 0, isTextBox: true,
+      fontSize: 16, bold: true, color: C.accent1, margin: 0, isTextBox: true,
     });
     s.addText([
-      { text: "1.503 ms vs 2.890 ms @ 125 MHz: ", options: { bold: true } },
-      { text: "665 FPS Fast / 346 FPS Deep (1.879 / 3.612 ms @ 100 MHz).", options: { breakLine: true } },
-      { text: "10/10 real frames bit-exact: ", options: { bold: true } },
-      { text: "5 CIFAR-4 + 5 STL-10 match all 40 logits & 20,480/20,480 FM bytes.", options: { breakLine: true } },
-      { text: "Bit-serial UART loopback: ", options: { bold: true } },
-      { text: "3,072 B RX → inference → 2,065 B TX verified bit-for-bit.", options: { breakLine: true } },
-      { text: "Live THR + !busy guard: ", options: { bold: true } },
-      { text: "0x5AB5 switches paths; 0/16 poison bytes corrupt img_bram.", options: {} },
+      { text: "10/10 real images bit-exact: ", options: { bold: true } },
+      { text: "5 CIFAR-4 + 5 STL-10 match all 20,480/20,480 FM bytes & checksums.", options: { breakLine: true } },
+      { text: "Zero-Skip proof (IMG 5): ", options: { bold: true } },
+      { text: "115,096 → 88,710 cyc (−22.9% / 26,386 saved), bit-exact.", options: { breakLine: true } },
+      { text: "SPI0 20 MHz + UART E2E: ", options: { bold: true } },
+      { text: "3,072 B RX → 2,065 B TX verified bit-for-bit on both buses.", options: { breakLine: true } },
+      { text: "Live safety & ISA tests: ", options: { bold: true } },
+      { text: "0x5AB5 THR, !busy (0/16 bad), 0x5AC5 PC=4→HALT (62,331 cyc).", options: {} },
     ], {
       x: 6.22, y: 1.54, w: 3.28, h: 3.5,
-      fontSize: 13.8, color: C.text1, bullet: true, paraSpaceAfter: 9, margin: 0, isTextBox: true,
+      fontSize: 13.5, color: C.text1, bullet: true, paraSpaceAfter: 9, margin: 0, isTextBox: true,
     });
 
-    addCitation(s, C, "Verified in Vivado 2026.1 XSim (sim/tb_early_exit_cnn.v) against pure-integer NumPy golden reference.");
-    s.addNotes("[3:45-4:50] Show measured cycle latency and our controller FSM. Skipping Conv4–6 saves 173,392 cycles (48% reduction, 1.92x faster). All four simulation test suites pass 100% bit-exact, including end-to-end bit-serial UART RX/TX, runtime threshold switching, and the !busy corruption guard.");
+    addCitation(s, C, "Verified in Vivado 2026.1 XSim (sim/tb_early_exit_cnn.v) vs pure-integer NumPy golden reference.");
+    s.addNotes("[3:40-4:45] Highlight 0.591 ms Fast Exit (1,693 FPS), −22.9% Zero-Skip savings on IMG 5, and all 7 automated XSim suites passing bit-exact.");
   }
 
-  // =========================================================================
-  // SLIDE 6 / 10: UNBIASED FULL-TEST ACCURACY & PARETO FRONTIER
-  // =========================================================================
+  // SLIDE 6 / 10: UNBIASED ACCURACY & PARETO SWEEP
   {
     const s = pres.addSlide({ masterName: "ACADEMIC_CONTENT" });
-    s.addText("Full-test INT8 accuracy hits 86.48% on CIFAR-4 (0% drop) and 74.72% on STL-10 real photos", { placeholder: "title" });
+    s.addText("Full-test INT8 accuracy reaches 87.12% on CIFAR-4 and 75.91% on STL-10 real photos", { placeholder: "title" });
 
-    // Table 1: Full Test-Set Summary (top)
     const accRows = [
-      [headerCell("Untouched Official Test Set"), headerCell("EE-Only", "right"), headerCell("Deep-Only", "right"), headerCell("Combined (THR=34)", "right"), headerCell("Exit Rate", "right"), headerCell("EE-Taken Acc", "right")],
-      [cell("CIFAR-4 Full Test (4,000 imgs)", { bold: true }), cell("81.67%", { align: "right" }), cell("86.48%", { align: "right" }), cell("86.48% (0.00% drop)", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("50.98%", { align: "right", bold: true }), cell("97.01%", { align: "right", bold: true })],
-      [cell("STL-10 Real Photos (3,200 imgs)", { bold: true, fill: "F4F4F5" }), cell("71.06%", { align: "right", fill: "F4F4F5" }), cell("74.53%", { align: "right", fill: "F4F4F5" }), cell("74.72% (+0.19% gain)", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("41.72%", { align: "right", bold: true, fill: "F4F4F5" }), cell("91.99%", { align: "right", bold: true, fill: "F4F4F5" })],
+      [headerCell("Untouched Official Test Set"), headerCell("EE-Only", "right"), headerCell("Deep-Only", "right"), headerCell("Combined (THR=34)", "right"), headerCell("EE Rate", "right"), headerCell("EE-Taken Acc", "right")],
+      [cell("CIFAR-4 Full Test (4,000 imgs)", { bold: true }), cell("82.75%", { align: "right" }), cell("87.22%", { align: "right" }), cell("87.12% (−0.10% drop)", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("52.62%", { align: "right", bold: true }), cell("97.20%", { align: "right", bold: true })],
+      [cell("STL-10 Real Photos (3,200 imgs)", { bold: true, fill: "F4F4F5" }), cell("72.59%", { align: "right", fill: "F4F4F5" }), cell("75.91%", { align: "right", fill: "F4F4F5" }), cell("75.91% (0.00% drop)", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("43.72%", { align: "right", bold: true, fill: "F4F4F5" }), cell("90.71%", { align: "right", bold: true, fill: "F4F4F5" })],
     ];
     s.addTable(accRows, {
       x: M, y: 1.12, w: 9.0, h: 1.45,
@@ -360,66 +347,63 @@ async function build() {
       rowH: [0.42, 0.5, 0.5],
     });
 
-    // Table 2: Runtime Threshold Pareto Sweep (bottom left)
     const pRows = [
-      [headerCell("UART THR", "right"), headerCell("C4 Exit", "right"), headerCell("C4 Acc", "right"), headerCell("STL Exit", "right"), headerCell("STL Acc", "right"), headerCell("Avg Speedup", "right")],
-      [cell("0 (Fast)", { align: "right" }), cell("100.0%", { align: "right" }), cell("81.67%", { align: "right" }), cell("100.0%", { align: "right" }), cell("71.06%", { align: "right" }), cell("1.92×", { align: "right", bold: true })],
-      [cell("16", { align: "right", fill: "F4F4F5" }), cell("74.9%", { align: "right", fill: "F4F4F5" }), cell("85.50%", { align: "right", fill: "F4F4F5" }), cell("68.5%", { align: "right", fill: "F4F4F5" }), cell("74.09%", { align: "right", fill: "F4F4F5" }), cell("1.56×", { align: "right", fill: "F4F4F5" })],
-      [cell("24", { align: "right" }), cell("63.6%", { align: "right" }), cell("86.25%", { align: "right" }), cell("55.1%", { align: "right" }), cell("74.31%", { align: "right" }), cell("1.44×", { align: "right" })],
-      [cell("34 (Def)", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("51.0%", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("86.48%", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("41.7%", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("74.72%", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("1.32×", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" })],
-      [cell("32767", { align: "right", fill: "FEF3C7", color: "B45309" }), cell("0.0%", { align: "right", fill: "FEF3C7", color: "B45309" }), cell("86.48%", { align: "right", fill: "FEF3C7", color: "B45309" }), cell("0.0%", { align: "right", fill: "FEF3C7", color: "B45309" }), cell("74.53%", { align: "right", fill: "FEF3C7", color: "B45309" }), cell("1.00×", { align: "right", fill: "FEF3C7", color: "B45309" })],
+      [headerCell("UART THR", "right"), headerCell("C4 Exit", "right"), headerCell("C4 Acc", "right"), headerCell("STL Exit", "right"), headerCell("STL Acc", "right"), headerCell("Avg Cyc (ms)", "right")],
+      [cell("0 (Fast)", { align: "right" }), cell("100.0%", { align: "right" }), cell("82.75%", { align: "right" }), cell("100.0%", { align: "right" }), cell("72.59%", { align: "right" }), cell("59,057 (0.591)", { align: "right", bold: true })],
+      [cell("16", { align: "right", fill: "F4F4F5" }), cell("75.8%", { align: "right", fill: "F4F4F5" }), cell("86.67%", { align: "right", fill: "F4F4F5" }), cell("69.4%", { align: "right", fill: "F4F4F5" }), cell("75.34%", { align: "right", fill: "F4F4F5" }), cell("65,314 (0.653)", { align: "right", fill: "F4F4F5" })],
+      [cell("24", { align: "right" }), cell("65.3%", { align: "right" }), cell("87.02%", { align: "right" }), cell("56.7%", { align: "right" }), cell("75.69%", { align: "right" }), cell("68,030 (0.680)", { align: "right" })],
+      [cell("34 (Def)", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("52.6%", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("87.12%", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("43.7%", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("75.91%", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" }), cell("71,308 (0.713)", { align: "right", bold: true, color: "0F766E", fill: "CCFBF1" })],
+      [cell("32767", { align: "right", fill: "FEF3C7", color: "B45309" }), cell("0.0%", { align: "right", fill: "FEF3C7", color: "B45309" }), cell("87.22%", { align: "right", fill: "FEF3C7", color: "B45309" }), cell("0.0%", { align: "right", fill: "FEF3C7", color: "B45309" }), cell("75.91%", { align: "right", fill: "FEF3C7", color: "B45309" }), cell("84,914 (0.849)", { align: "right", fill: "FEF3C7", color: "B45309" })],
     ];
     s.addTable(pRows, {
-      x: M, y: 2.75, w: 5.9, h: 2.28,
-      colW: [1.0, 0.9, 0.95, 0.95, 0.95, 1.15],
+      x: M, y: 2.75, w: 6.05, h: 2.28,
+      colW: [0.95, 0.85, 0.9, 0.85, 0.9, 1.6],
       rowH: [0.36, 0.36, 0.36, 0.36, 0.42, 0.36],
     });
 
-    s.addText("Key Generalization Insights", {
-      x: 6.62, y: 2.75, w: 2.88, h: 0.34,
+    s.addText("Key Findings", {
+      x: 6.72, y: 2.75, w: 2.78, h: 0.34,
       fontSize: 15.5, bold: true, color: C.accent1, margin: 0, isTextBox: true,
     });
     s.addText([
-      { text: "Zero accuracy tax: ", options: { bold: true } },
-      { text: "early exit skips half of CIFAR-4 with 0.00% drop and beats deep-only by +0.19% on STL-10.", options: { breakLine: true } },
-      { text: "Per-class strength: ", options: { bold: true } },
-      { text: "Deer 91.7% & Horse 92.5% on CIFAR-4 (86.1% & 83.9% on real STL-10).", options: { breakLine: true } },
-      { text: "Live Pareto slider: ", options: { bold: true } },
-      { text: "judges sweep THR=0..32767 live via 0x5A 0xB5.", options: {} },
+      { text: "Zero real-photo drop: ", options: { bold: true } },
+      { text: "STL-10 keeps full 75.91% while exiting 43.7% early.", options: { breakLine: true } },
+      { text: "KD ablation honesty: ", options: { bold: true } },
+      { text: "ResNet-18 KD hit 87.98% C4 / 75.38% STL; kept Run 2 for real photos.", options: { breakLine: true } },
+      { text: "Per-class C4: ", options: { bold: true } },
+      { text: "81.3 / 85.0 / 90.8 / 91.4% (dog jumped with Pet trainval).", options: {} },
     ], {
-      x: 6.62, y: 3.12, w: 2.88, h: 2.0,
-      fontSize: 13.5, color: C.text1, bullet: true, paraSpaceAfter: 8, margin: 0, isTextBox: true,
+      x: 6.72, y: 3.12, w: 2.78, h: 2.0,
+      fontSize: 13.2, color: C.text1, bullet: true, paraSpaceAfter: 8, margin: 0, isTextBox: true,
     });
 
     addCitation(s, C, "Unbiased bit-exact INT8 evaluation across all 4,000 official CIFAR-4 and 3,200 official STL-10 test images.");
-    s.addNotes("[4:50-5:50] Emphasize scientific honesty: every accuracy metric is bit-exact INT8 on the complete, untouched official CIFAR-4 (4,000) and STL-10 (3,200) test splits. At THR=34, over half of CIFAR-4 frames exit early at 97.01% precision with zero overall accuracy drop, and STL-10 real photos actually gain +0.19% over deep-only.");
+    s.addNotes("[4:45-5:45] Present full official test-set accuracy, Pareto sweep, and honest ResNet-18 KD ablation decision.");
   }
 
-  // =========================================================================
-  // SLIDE 7 / 10: POST-ROUTE FPGA UTILIZATION, 125 MHz TIMING & POWER
-  // =========================================================================
+  // SLIDE 7 / 10: DUAL-BOARD 100.0 MHz POST-ROUTE SIGNOFF
   {
     const s = pres.addSlide({ masterName: "ACADEMIC_CONTENT" });
-    s.addText("Post-route implementation closes 125 MHz (+0.170 ns WNS, 0.293 W) within every XC7S25 limit", { placeholder: "title" });
+    s.addText("Real post-route builds close 100.0 MHz on both ZERO7 Spartan-7 and Zybo Z7-10 with DRC-clean bitstreams", { placeholder: "title" });
 
     s.addChart(pres.charts.BAR, [
       {
-        name: "Zybo Z7-10 (xc7z010)",
-        labels: ["LUTs\n(5,202)", "FFs\n(3,775)", "DSP48E1\n(16)", "BRAM36\n(34.5)", "IOBs\n(9)"],
-        values: [29.56, 10.72, 20.00, 57.50, 9.00],
+        name: "ZERO7 XC7S25 (Primary)",
+        labels: ["LUTs\n(6,790)", "FFs\n(7,107)", "DSP48E1\n(32)", "BRAM36\n(22)"],
+        values: [46.51, 24.34, 40.00, 48.89],
       },
       {
-        name: "ZERO7 S7* (xc7s25)",
-        labels: ["LUTs\n(5,202)", "FFs\n(3,775)", "DSP48E1\n(16)", "BRAM36\n(34.5)", "IOBs\n(9)"],
-        values: [35.63, 12.93, 20.00, 76.67, 6.00],
+        name: "Zybo Z7-10 (Prototype)",
+        labels: ["LUTs\n(6,776)", "FFs\n(7,090)", "DSP48E1\n(32)", "BRAM36\n(22)"],
+        values: [38.50, 20.14, 40.00, 36.67],
       },
     ], {
       x: M, y: 1.15, w: 5.55, h: 3.85,
       barDir: "col",
       barGrouping: "clustered",
-      chartColors: ["18181B", "0F766E"],
+      chartColors: ["0F766E", "18181B"],
       showTitle: true,
-      title: "Post-Route PL Resource Utilization (% of Device Capacity)",
+      title: "Real Post-Route Utilization (% of Device Capacity)",
       titleFontFace: "+mj-lt",
       titleFontSize: 12.5,
       titleColor: "18181B",
@@ -430,7 +414,7 @@ async function build() {
       showValue: true,
       dataLabelPosition: "outEnd",
       dataLabelFontFace: "+mn-lt",
-      dataLabelFontSize: 9.5,
+      dataLabelFontSize: 10,
       dataLabelColor: "18181B",
       catAxisLabelFontFace: "+mn-lt",
       catAxisLabelFontSize: 10.5,
@@ -438,7 +422,7 @@ async function build() {
       valAxisLabelFontFace: "+mn-lt",
       valAxisLabelFontSize: 10,
       valAxisLabelColor: "52525B",
-      valAxisMaxVal: 95,
+      valAxisMaxVal: 65,
       valGridLine: { color: "D4D4D8", size: 0.75 },
       catGridLine: { style: "none" },
       chartArea: { fill: { color: "FFFFFF" } },
@@ -449,126 +433,120 @@ async function build() {
       fontSize: 16, bold: true, color: C.accent1, margin: 0, isTextBox: true,
     });
     s.addText([
-      { text: "125 MHz timing closed: ", options: { bold: true } },
-      { text: "WNS +0.170 ns, TNS 0.000 ns (Fmax 127.7 MHz), WHS +0.023 ns (0/12,647 failing).", options: { breakLine: true } },
-      { text: "Low power & cool: ", options: { bold: true } },
-      { text: "0.293 W total (0.196 W dyn + 0.097 W static, 28.4 °C, 0.64 mJ/frame).", options: { breakLine: true } },
-      { text: "Clean BRAM & DSPs: ", options: { bold: true } },
-      { text: "32 RAMB36 + 5 RAMB18 (155.25 KB), 0 LUTRAM, 0 latches, 0 routing warnings.", options: { breakLine: true } },
-      { text: "XC7S25 headroom: ", options: { bold: true, color: C.accent1 } },
-      { text: "10.5 BRAM36 tiles and 64 DSP48E1 slices spare.", options: {} },
+      { text: "ZERO7 xc7s25csga225-1: ", options: { bold: true } },
+      { text: "WNS +0.338 ns (Fmax 103.5 MHz), WHS +0.030 ns, 0.347 W (26.3 °C).", options: { breakLine: true } },
+      { text: "Zybo xc7z010clg400-1: ", options: { bold: true } },
+      { text: "WNS +0.258 ns (Fmax 102.6 MHz), WHS +0.020 ns, 0.378 W (29.4 °C).", options: { breakLine: true } },
+      { text: "Massive headroom: ", options: { bold: true, color: C.accent1 } },
+      { text: "53.5% LUTs, 60% DSPs, and 51.1% BRAM36 still free on ZERO7.", options: { breakLine: true } },
+      { text: "Both bitstreams ready: ", options: { bold: true } },
+      { text: "zero7_top_xc7s25.bit & fpga_board_top_zybo_z7.bit (0 DRC errors).", options: {} },
     ], {
-      x: 6.28, y: 1.54, w: 3.22, h: 3.45,
-      fontSize: 13.8, color: C.text1, bullet: true, paraSpaceAfter: 9, margin: 0, isTextBox: true,
+      x: 6.28, y: 1.56, w: 3.22, h: 3.45,
+      fontSize: 13.6, color: C.text1, bullet: true, paraSpaceAfter: 9, margin: 0, isTextBox: true,
     });
 
-    addCitation(s, C, "*Full place & route verified on xc7z010clg400-1 @ 125 MHz; xc7s25csga225-1 % mapped from identical PL netlist (local Vivado lacks spartan7 pack; synth_spartan7.tcl ready).");
-    s.addNotes("[5:50-6:50] Present full post-route Vivado 2026.1 implementation results on Zybo Z7-10 at 125 MHz: 5,202 LUTs, 3,775 FFs, 16 DSP48E1 (20%), 34.5 BRAM36 tiles (76.7% of XC7S25), +0.170 ns WNS, 0.293 W total power, and zero routing warnings. Note transparently that our local Vivado install omits the spartan7 device pack, and synth_spartan7.tcl + zero7_s7.xdc are ready for one-command execution.");
+    addCitation(s, C, "Verified real Vivado 2026.1 post-route reports in vivado/*_xc7s25csga225.rpt and vivado/*_xc7z010clg400.rpt.");
+    s.addNotes("[5:45-6:45] Both Spartan-7 ZERO7 and Zybo Z7-10 now have REAL post-route Vivado 2026.1 timing closure at 100.0 MHz and DRC-clean bitstreams, with over half the BRAM and LUTs still free on ZERO7.");
   }
 
-  // =========================================================================
-  // SLIDE 8 / 10: LIVE WEBSERIAL X-RAY DASHBOARD & CONTEST-DAY DEMO
-  // =========================================================================
+  // SLIDE 8 / 10: LIVE WEBSERIAL X-RAY DASHBOARD
   {
     const s = pres.addSlide({ masterName: "ACADEMIC_CONTENT" });
-    s.addText("Live WebSerial X-Ray dashboard supports unseen photos, runtime threshold tuning, and stress tests", { placeholder: "title" });
+    s.addText("WebSerial X-Ray dashboard exposes unseen photos, threshold tuning, Zero-Skip, and the 16-entry ISA", { placeholder: "title" });
 
     s.addImage({
       path: path.join(ROOT, "dashboard", "verify_desktop.png"),
       x: M, y: 1.15, w: 5.55, h: 3.9,
     });
 
-    s.addText("Contest-Day Live Demo Flow", {
+    s.addText("Live Contest-Day Demo Flow", {
       x: 6.28, y: 1.15, w: 3.22, h: 0.34,
       fontSize: 16, bold: true, color: C.accent1, margin: 0, isTextBox: true,
     });
     s.addText([
       { text: "1. Any unseen photo / webcam: ", options: { bold: true } },
-      { text: "drag-drop or snap → auto center-crop 32×32 INT8 → TX 0x5AA5 + 3,072 B @ 115.2k.", options: { breakLine: true } },
-      { text: "2. Live Pareto slider: ", options: { bold: true, color: C.accent1 } },
-      { text: "sends 0x5AB5 <i16> to sweep Fast Exit (0) through Deep Only (32767) live.", options: { breakLine: true } },
-      { text: "3. Live Stress-Test pills: ", options: { bold: true, color: C.accent2 } },
-      { text: "toggle Noise, Blur, or Occlusion to force Fast → Deep switches & CAM shifts.", options: { breakLine: true } },
-      { text: "4. 2,065-byte X-Ray CAM: ", options: { bold: true } },
-      { text: "decodes 8×8×32 FM, active 6-conv path, and 125/100 MHz speedup live.", options: {} },
+      { text: "drag-drop or capture → 32×32 INT8 → TX 0x5AA5 + 3,072 B.", options: { breakLine: true } },
+      { text: "2. Live Pareto slider (0x5AB5): ", options: { bold: true, color: C.accent1 } },
+      { text: "sweeps Fast Exit (0) to Deep Only (32767) with C4/STL telemetry.", options: { breakLine: true } },
+      { text: "3. Zero-Skip (0x5AD5) & Stress: ", options: { bold: true, color: C.accent2 } },
+      { text: "toggle Zero-Skip + Noise / Blur / Occlusion to watch cycles & CAM shift.", options: { breakLine: true } },
+      { text: "4. Live 16-entry Layer-ISA: ", options: { bold: true } },
+      { text: "highlights executed PC 0–4 vs PC 5–10 alongside 8×8×32 thermal CAM.", options: {} },
     ], {
-      x: 6.28, y: 1.54, w: 3.22, h: 3.45,
-      fontSize: 13.8, color: C.text1, paraSpaceAfter: 9, margin: 0, isTextBox: true,
+      x: 6.28, y: 1.56, w: 3.22, h: 3.45,
+      fontSize: 13.6, color: C.text1, paraSpaceAfter: 9, margin: 0, isTextBox: true,
     });
 
-    addCitation(s, C, "Zero-dependency WebSerial dashboard verified in headless Chrome with offline dual-path mock mode clearly labeled.");
-    s.addNotes("[6:50-7:55] Walk judges through the upgraded WebSerial X-Ray dashboard shown on the left. On contest day, we can drop any organizer photo or capture a live webcam frame, sweep the hardware threshold slider over UART 0x5A 0xB5, and toggle noise/blur/occlusion stress tests to watch Fast-to-Deep path switching and 8x8x32 CAM overlays update live.");
+    addCitation(s, C, "Zero-dependency WebSerial dashboard verified in headless Chrome (0 console errors) with dual-path offline mock mode.");
+    s.addNotes("[6:45-7:50] Walk judges through the upgraded v3 dashboard: unseen photo upload, live threshold slider, Zero-Skip toggle, stress-test perturbations, and the 16-entry Layer-ISA viewer.");
   }
 
-  // =========================================================================
-  // SLIDE 9 / 10: DISCUSSION, TRADE-OFFS & HONEST ENGINEERING LIMITS
-  // =========================================================================
+  // SLIDE 9 / 10: ENGINEERING TRADE-OFFS & LIMITS
   {
     const s = pres.addSlide({ masterName: "ACADEMIC_CONTENT" });
-    s.addText("Dual-INT8 DSP packing unlocks 32-lane throughput while three honest limits guide final sign-off", { placeholder: "title" });
+    s.addText("Clean trade-offs keep the RTL student-explainable while leaving clear headroom for board testing", { placeholder: "title" });
 
     s.addText("Key Architectural Wins", {
       x: M, y: 1.18, w: 4.3, h: 0.34,
       fontSize: 16.5, bold: true, color: C.accent1, margin: 0, isTextBox: true,
     });
     s.addText([
-      { text: "2× MAC density per DSP: ", options: { bold: true } },
-      { text: "WP486 packing keeps DSP48E1 at 20% while scaling to 6 layers and 32 lanes.", options: { breakLine: true } },
-      { text: "Zero-drop early exit: ", options: { bold: true } },
-      { text: "Conv3 widens EE receptive field to 18×18, achieving 97.0% accuracy on exited CIFAR-4 frames.", options: { breakLine: true } },
-      { text: "Board-ready I/O safety: ", options: { bold: true } },
-      { text: "2-FF syncs, !busy RX guard, and explicit Zybo/ZERO7 XDC pinouts.", options: {} },
+      { text: "True generality: ", options: { bold: true } },
+      { text: "64-bit prog_mem supports any layer graph up to 16 ops and reloads live via SPI0.", options: { breakLine: true } },
+      { text: "Balanced resource footprint: ", options: { bold: true } },
+      { text: "46.5% LUT, 40% DSP, 48.9% BRAM on ZERO7 at 100.0 MHz (0.347 W).", options: { breakLine: true } },
+      { text: "Verified zero-skip & I/O safety: ", options: { bold: true } },
+      { text: "−22.9% cycles on IMG 5, !busy guard, 2/3-FF syncs, official Zero7.xdc.", options: {} },
     ], {
       x: M, y: 1.58, w: 4.3, h: 3.35,
-      fontSize: 14.8, color: C.text1, bullet: true, paraSpaceAfter: 12, margin: 0, isTextBox: true,
+      fontSize: 14.5, color: C.text1, bullet: true, paraSpaceAfter: 12, margin: 0, isTextBox: true,
     });
 
-    s.addText("Honest Limitations & Mitigations", {
+    s.addText("Honest Limits & Next Step", {
       x: 5.15, y: 1.18, w: 4.35, h: 0.34,
       fontSize: 16.5, bold: true, color: C.accent2, margin: 0, isTextBox: true,
     });
     s.addText([
-      { text: "Local Spartan-7 device pack: ", options: { bold: true } },
-      { text: "Vivado 2026.1 here lacks xc7s25 files; run synth_spartan7.tcl on a full install for bitfile sign-off.", options: { breakLine: true } },
-      { text: "UART demo bandwidth: ", options: { bold: true } },
-      { text: "115.2k baud takes ~179 ms per 2,065 B CAM packet while PL compute runs at 346–665 FPS.", options: { breakLine: true } },
-      { text: "32×32 real-photo detail: ", options: { bold: true } },
-      { text: "downscaling STL-10 blurs fine cat/dog cues (57.4% dog vs 86.1% deer).", options: {} },
+      { text: "On-board ZERO7 bring-up: ", options: { bold: true } },
+      { text: "bitstream & XDC are verified; physical RPi 5 SPI0 link test awaits board access.", options: { breakLine: true } },
+      { text: "UART debug throughput: ", options: { bold: true } },
+      { text: "115.2k UART takes 266.7 ms/img; 20 MHz SPI0 cuts RX to ~1.2 ms.", options: { breakLine: true } },
+      { text: "32×32 dog vs cat ceiling: ", options: { bold: true } },
+      { text: "downscaled STL-10 limits fine texture (63.3% dog vs 85.1% deer).", options: {} },
     ], {
       x: 5.15, y: 1.58, w: 4.35, h: 3.35,
-      fontSize: 14.8, color: C.text1, bullet: true, paraSpaceAfter: 12, margin: 0, isTextBox: true,
+      fontSize: 14.5, color: C.text1, bullet: true, paraSpaceAfter: 12, margin: 0, isTextBox: true,
     });
 
-    addCitation(s, C, "All reports archived in vivado/ (util, timing, power), sim/ (golden_outputs.txt), and docs/lsi_contest_summary.md.");
-    s.addNotes("[7:55-8:50] Pre-empt judge questions transparently: highlight WP486 DSP efficiency and zero-drop early exit, then address three honest engineering limits—missing local Spartan-7 device files (script ready), 115.2k UART demo overhead vs fast PL compute, and 32x32 resolution limits on STL-10 dog vs cat separation.");
+    addCitation(s, C, "Complete technical handoff in HANDOFF.md; 3-minute script & Judge Q&A in docs/ARCHITECTURE_GUIDE.md.");
+    s.addNotes("[7:50-8:45] Address engineering trade-offs honestly: physical ZERO7 RPi SPI0 test pending board access, UART vs SPI0 speed, and 32x32 image detail ceiling.");
   }
 
-  // =========================================================================
-  // SLIDE 10 / 10: CONCLUSIONS & REFERENCES (Dark Obsidian — stays up for Q&A)
-  // =========================================================================
+  // SLIDE 10 / 10: CONCLUSIONS & REFERENCES
   {
     const s = pres.addSlide({ masterName: "ACADEMIC_DARK" });
     s.addText("CONCLUSIONS & REFERENCES  ·  30TH LSI DESIGN CONTEST (10 / 10)", {
       x: 0.6, y: 0.38, w: 8.8, h: 0.3,
       fontSize: 12, bold: true, color: C.accent3, charSpacing: 1.8, margin: 0, isTextBox: true,
     });
-    s.addText("Pure-PL Dual-INT8 early-exit CNN delivers 86.5% accuracy, 1.92× speedup, and live CAM on 7-series", {
+    s.addText("Programmable Layer-ISA INT8 Early-Exit CNN closes 100 MHz on Spartan-7 ZERO7 at 1,693 FPS", {
       x: 0.6, y: 0.72, w: 8.8, h: 0.68,
       fontSize: 22, bold: true, color: C.background1, margin: 0, isTextBox: true,
     });
 
     s.addText([
-      { text: "1. Zero-drop accuracy on public benchmarks: ", options: { bold: true, color: C.accent3 } },
-      { text: "86.48% on full 4,000 CIFAR-4 (51.0% EE) and 74.72% on full 3,200 STL-10 real photos (41.7% EE).", options: { breakLine: true } },
-      { text: "2. 100% bit-exact PL RTL (4/4 XSim suites): ", options: { bold: true, color: C.accent3 } },
-      { text: "187,857 vs 361,249 cycles (1.92× faster), live 0x5AB5 threshold, !busy RX guard, 20,480/20,480 FM bytes.", options: { breakLine: true } },
-      { text: "3. Post-route verified & XC7S25-ready: ", options: { bold: true, color: C.accent3 } },
-      { text: "5,202 LUTs, 16 Dual-INT8 DSP48E1 (20%), 34.5 BRAM36 (76.7% S7-25), +0.170 ns WNS @ 125 MHz, 0.293 W.", options: { breakLine: true } },
-      { text: "4. Contest-day WebSerial X-Ray demo: ", options: { bold: true, color: C.accent3 } },
-      { text: "arbitrary photo/webcam upload, live Pareto slider, stress-test toggles, and 8×8×32 thermal CAM.", options: {} },
+      { text: "1. Unbiased public-data accuracy: ", options: { bold: true, color: C.accent3 } },
+      { text: "87.12% on full 4,000 CIFAR-4 (52.6% EE) and 75.91% on full 3,200 STL-10 real photos (43.7% EE, 0% drop).", options: { breakLine: true } },
+      { text: "2. 7/7 bit-exact XSim suites: ", options: { bold: true, color: C.accent3 } },
+      { text: "0.591 ms Fast / 0.849 ms Deep @ 100 MHz, −22.9% zero-skip, 20 MHz SPI0 + UART, live ISA reload.", options: { breakLine: true } },
+      { text: "3. Real dual-board post-route bitstreams: ", options: { bold: true, color: C.accent3 } },
+      { text: "ZERO7 6,790 LUT (46.5%), 32 DSP (40%), 22/45 BRAM (48.9%), WNS +0.338 ns, 0.347 W, 0 DRC errors.", options: { breakLine: true } },
+      { text: "4. Contest-day explainable demo: ", options: { bold: true, color: C.accent3 } },
+      { text: "WebSerial X-Ray dashboard with photo upload, live THR/Zero-Skip controls, ISA viewer, and 8×8×32 CAM.", options: {} },
     ], {
       x: 0.6, y: 1.48, w: 8.8, h: 2.32,
-      fontSize: 15, color: C.background1, paraSpaceAfter: 9, margin: 0, isTextBox: true,
+      fontSize: 14.8, color: C.background1, paraSpaceAfter: 9, margin: 0, isTextBox: true,
     });
 
     s.addShape(pres.shapes.RECTANGLE, {
@@ -577,27 +555,26 @@ async function build() {
     });
 
     s.addText(
-      "[1] B. Zhou et al., \"Learning Deep Features for Discriminative Localization,\" CVPR 2016, pp. 2921–2929.  " +
+      "[1] Y. Fu et al., Deep Learning with INT8 Optimization on Xilinx Devices (WP486), Xilinx, 2017.  " +
       "[2] S. Teerapittayanon et al., \"BranchyNet,\" ICPR 2016, pp. 2464–2469.\n" +
-      "[3] Y. Fu et al., Deep Learning with INT8 Optimization on Xilinx Devices (WP486), 2017.  " +
-      "[4] AMD, 7 Series FPGAs Overview (DS180), 2020.  " +
-      "[5] Krizhevsky (CIFAR-10, 2009); Coates et al. (STL-10, AISTATS 2011).",
+      "[3] B. Zhou et al., \"Learning Deep Features for Discriminative Localization,\" CVPR 2016, pp. 2921–2929.  " +
+      "[4] Howard et al., \"MobileNets,\" 2017.  [5] AMD, DS180, 2020.",
       {
         x: 0.6, y: 3.98, w: 8.8, h: 0.92,
         fontSize: 9.8, color: "D4D4D8", margin: 0, isTextBox: true,
       }
     );
 
-    s.addText("Questions or feedback welcome  ·  Farrell  ·  Artifacts: rtl/ · python/ · vivado/ · dashboard/ · diagrams/", {
+    s.addText("Questions or feedback welcome  ·  Farrell  ·  Artifacts: rtl/ · python/ · vivado/ · dashboard/ · submission/", {
       x: 0.6, y: 4.98, w: 8.8, h: 0.3,
       fontSize: 11.5, color: "A1A1AA", margin: 0, isTextBox: true,
     });
-    s.addNotes("[8:50-9:40] Conclude on Slide 10 and leave it visible during the 5-minute Q&A. Summarize all four verified achievements and invite questions on WP486 DSP packing, unbiased CIFAR-4/STL-10 QAT, or the live WebSerial CAM demo.");
+    s.addNotes("[8:45-9:30] Keep Slide 10 visible during the 5-minute Q&A.");
   }
 
   await pres.writeFile({ fileName: OUT_PPTX });
   await applyTheme(OUT_PPTX, THEME);
-  console.log("Built and themed 10-slide deck:", OUT_PPTX);
+  console.log("Built and themed v3 10-slide deck:", OUT_PPTX);
 }
 
 build().catch((err) => {

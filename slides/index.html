@@ -538,30 +538,28 @@
   <div class="deck-viewport">
     <main class="deck-stage" id="deckStage">
 
-      <!-- ===========================================
-           SLIDE 1: TITLE (01 / 10)
-           =========================================== -->
-      <section class="slide slide--dark active" data-notes="[0:00-0:45] Introduce our 30th LSI Design Contest entry: a pure-PL 6-layer INT8 Early-Exit CNN with Xilinx WP486 Dual-INT8 DSP packing and real-time spatial CAM. Call out our four verified metrics: 86.48% full CIFAR-4 accuracy (0% drop), 1.92x fast-exit speedup, 32 MAC lanes in just 16 DSP48E1 slices, and post-route 125 MHz timing closure at 0.293 W.">
+      <!-- SLIDE 1: TITLE (01 / 10) -->
+      <section class="slide slide--dark active" data-notes="[0:00-0:40] Introduce our v3 30th LSI Design Contest entry: a pure-PL 64-bit Programmable Layer-ISA INT8 Early-Exit CNN running at 100.0 MHz on Spartan-7 ZERO7 and Zybo Z7-10. Highlight 87.12% CIFAR-4 / 75.91% STL-10 accuracy, 0.591 ms (1,693 FPS) Fast Exit, 64 MACs/cyc in 32 DSP48E1, 48.9% BRAM, and 0.347 W post-route.">
         <div class="slide-inner">
           <div class="eyebrow reveal d1">30th LSI Design Contest in Hokkaido · 10-Slide Finalist Deck</div>
-          <h1 class="hero-title reveal d2">Pure-PL INT8 Early-Exit CNN Hits 86.5% Accuracy and 1.92× Speedup with Live CAM on 7-Series FPGAs</h1>
-          <p class="subtitle reveal d3">6-Layer Dual-INT8 (WP486) 4-Class Animal Accelerator (Cat, Dog, Deer, Horse) · Targeting AMD Spartan-7 ZERO7 (xc7s25csga225-1) &amp; Digilent Zybo Z7-10 (xc7z010clg400-1)</p>
+          <h1 class="hero-title reveal d2">Layer-ISA INT8 Early-Exit CNN Runs at 1,693 FPS with 87.1% Accuracy on Spartan-7 ZERO7</h1>
+          <p class="subtitle reveal d3">64-bit Programmable Layer-ISA · 2-Pixel WP486 SIMD (64 MACs/cyc) · Broadcast Zero-Skip · Unified 8×8×32 CAM · ZERO7 (xc7s25) &amp; Zybo Z7-10 @ 100.0 MHz</p>
           <div class="stat-row reveal d4">
             <div class="stat-card">
-              <div class="stat-val">86.48%</div>
-              <div class="stat-lbl">CIFAR-4 4k · 74.7% STL-10</div>
+              <div class="stat-val">87.12%</div>
+              <div class="stat-lbl">CIFAR-4 4k · 75.9% STL-10</div>
             </div>
             <div class="stat-card">
-              <div class="stat-val stat-val--teal">1.92×</div>
-              <div class="stat-lbl">Fast Exit · 51.0% exit rate</div>
+              <div class="stat-val stat-val--teal">0.591 ms</div>
+              <div class="stat-lbl">1,693 FPS Fast @ 100 MHz</div>
             </div>
             <div class="stat-card">
-              <div class="stat-val">16 DSPs</div>
-              <div class="stat-lbl">32 MAC/cyc WP486 (20% cap)</div>
+              <div class="stat-val">64 MAC/c</div>
+              <div class="stat-lbl">32 DSP48E1 · 48.9% BRAM</div>
             </div>
             <div class="stat-card">
-              <div class="stat-val">125 MHz</div>
-              <div class="stat-lbl">+0.170 ns WNS · 0.293 W</div>
+              <div class="stat-val">0.347 W</div>
+              <div class="stat-lbl">WNS +0.338 ns · 6,790 LUT</div>
             </div>
           </div>
           <div class="slide-footer">
@@ -571,225 +569,214 @@
         </div>
       </section>
 
-      <!-- ===========================================
-           SLIDE 2: MOTIVATION, CONSTRAINTS & THESIS (02 / 10)
-           =========================================== -->
-      <section class="slide" data-notes="[0:45-1:40] Frame the problem and solution cleanly. Standard CNNs waste cycles on clear images, Spartan-7 ZERO7 has hard silicon caps and no ARM core, and contest day uses unseen real photos. Our express-lane design packs 32 MACs into 16 DSPs, exits clear frames early with an integer margin check, and streams a unified 8x8x32 CAM map from both paths.">
+      <!-- SLIDE 2: MOTIVATION & 5 PILLARS (02 / 10) -->
+      <section class="slide" data-notes="[0:40-1:35] Present the five pillars with the smart assembly line analogy.">
         <div class="slide-inner">
-          <div class="eyebrow reveal d1">01 · Motivation &amp; Design Thesis</div>
-          <h2 class="action-title reveal d2">Entry-level Spartan-7 FPGAs force a tight trade-off between speed, accuracy, and live explainability</h2>
+          <div class="eyebrow reveal d1">01 · Motivation &amp; Five Core Pillars</div>
+          <h2 class="action-title reveal d2">Five simple PL-only ideas beat hardcoded CNNs on speed, memory, flexibility, and live explainability</h2>
           <div class="slide-body reveal d3">
             <div class="two-col" style="margin-bottom: 36px;">
               <div>
-                <div class="col-heading col-heading--copper">Contest Constraints &amp; Bottlenecks</div>
+                <div class="col-heading col-heading--copper">Contest Constraints</div>
                 <ul class="clean-list clean-list--copper" style="gap: 18px;">
-                  <li style="font-size: 26px;"><strong>Rigid static depth:</strong> standard CNNs spend full compute on easy and hard frames alike (Teerapittayanon et al., 2016).</li>
-                  <li style="font-size: 26px;"><strong>Strict XC7S25 ceiling:</strong> ≤ 14,600 LUTs, ≤ 80 DSP48E1, ≤ 45 BRAM36 (202.5 KB), and zero ARM PS offload.</li>
-                  <li style="font-size: 26px;"><strong>Unseen contest-day photos:</strong> models must generalize beyond CIFAR-10 and expose where the network looks.</li>
+                  <li style="font-size: 26px;"><strong>Theme — any number of layers:</strong> hardcoded FSMs lock you to one fixed graph.</li>
+                  <li style="font-size: 26px;"><strong>Tight XC7S25 budget:</strong> ≤ 14,600 LUTs, ≤ 80 DSP48E1, ≤ 45 BRAM36 (202.5 KB), 20 MHz crystal on B13.</li>
+                  <li style="font-size: 26px;"><strong>Unseen contest-day photos:</strong> real-photo generalization + fast RPi SPI0 I/O + live CAM.</li>
                 </ul>
               </div>
               <div>
-                <div class="col-heading">Our Pure-PL Express-Lane Solution</div>
+                <div class="col-heading">Our 5-Pillar Pure-PL Solution</div>
                 <ul class="clean-list" style="gap: 18px;">
-                  <li style="font-size: 26px;"><strong>WP486 Dual-INT8 DSPs:</strong> pack 32 INT8 MAC lanes into 16 DSP48E1 slices (2.0 MAC/DSP, 20% cap).</li>
-                  <li style="font-size: 26px;"><strong>Zero-float exit gate:</strong> integer top-2 logit margin (<code>top1 − top2 ≥ THR</code>) tunable live over UART.</li>
-                  <li style="font-size: 26px;"><strong>Unified 8×8×32 CAM bus:</strong> Fast Exit and Deep Path share one GAP+FC head and one 2,065-byte UART streamer.</li>
+                  <li style="font-size: 26px;"><strong>64-bit Layer-ISA (prog_mem):</strong> 16 instructions, live-reloadable via <code>0x5A 0xC5</code>.</li>
+                  <li style="font-size: 26px;"><strong>2-px WP486 SIMD + 4-lane WB:</strong> 64 MACs/cyc in 32 DSPs; <code>u_wb</code> cut 72.4% to 623 LUTs.</li>
+                  <li style="font-size: 26px;"><strong>Zero-Skip + Early Exit + SPI0:</strong> −22.9% cycles on IMG 5; 20 MHz SPI0 (~1.2 ms RX) + 8×8×32 CAM.</li>
                 </ul>
               </div>
             </div>
             <div class="rq-box" style="padding: 26px 38px; font-size: 27px; margin-bottom: 0;">
-              Airport Express Lane Analogy: Clear animal photos exit right after Conv3 with 97.0% precision on CIFAR-4, while ambiguous photos continue through Conv4–6 — yet both emit the exact same 8×8×32 CAM grid.
+              Smart Assembly Line with an Express Exit: A mini-CPU issues whole-layer instructions. Clear animals exit after conv3 (97.2% precision on CIFAR-4), while harder photos continue through hybrid DSConv layers.
             </div>
           </div>
           <div class="slide-footer">
-            <span>Sources: Teerapittayanon et al. (ICPR 2016); Zhou et al. (CVPR 2016); Xilinx WP486 (2017); AMD DS180.</span>
+            <span>Sources: Xilinx WP486 (2017); BranchyNet (ICPR 2016); CAM (CVPR 2016); MobileNets (2017); AMD DS180.</span>
             <span>02 / 10</span>
           </div>
         </div>
       </section>
 
-      <!-- ===========================================
-           SLIDE 3: 6-LAYER INT8 QAT ARCHITECTURE (03 / 10)
-           =========================================== -->
-      <section class="slide" data-notes="[1:40-2:40] Walk through the 6-layer INT8 architecture. Every output channel count is a multiple of 32 for 100% 32-lane MAC utilization. Both Conv3 (Fast Exit) and Conv6 (Deep Path) produce an 8x8x32 feature tensor. Training uses strictly public CIFAR-10 and STL-10 animal splits with zero test leakage.">
+      <!-- SLIDE 3: 64-BIT LAYER-ISA & HYBRID DSCONV MODEL (03 / 10) -->
+      <section class="slide" data-notes="[1:35-2:35] Explain why we kept conv1-4 dense and made conv5-6 depthwise-separable, and point out 81.4% ReLU zeros in conv4.">
         <div class="slide-inner">
-          <div class="eyebrow reveal d1">02 · Methods — Quantized Model</div>
-          <h2 class="action-title reveal d2">Six-layer power-of-two QAT fits 91.1 KB of INT8 weights with unified 8×8×32 spatial CAM</h2>
+          <div class="eyebrow reveal d1">02 · Methods — 64-Bit Layer-ISA &amp; Hybrid DSConv</div>
+          <h2 class="action-title reveal d2">Hybrid dense + DSConv program fits 47.5 KB of INT8 weights inside 16×64-bit Layer-ISA microcode</h2>
           <div class="slide-body fig-left reveal d3">
             <div>
               <table class="data-table table-compact">
                 <thead>
                   <tr>
-                    <th>Stage</th>
-                    <th>Output</th>
-                    <th>Config</th>
+                    <th class="num">PC</th>
+                    <th>Opcode</th>
+                    <th>Shape</th>
                     <th class="num">Weights</th>
                     <th class="num">Shift</th>
-                    <th>Path</th>
+                    <th class="num">ReLU Zeros</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td><strong>Conv1 + Pool</strong></td><td>16×16×32</td><td>3×3, s=1, Max 2×2</td><td class="num">864 B</td><td class="num">&gt;&gt; 7</td><td>Trunk</td></tr>
-                  <tr><td><strong>Conv2 + Pool</strong></td><td>8×8×32</td><td>3×3, s=1, Max 2×2</td><td class="num">9,216 B</td><td class="num">&gt;&gt; 6</td><td>Trunk</td></tr>
-                  <tr><td><strong>Conv3</strong></td><td>8×8×32</td><td>3×3, s=1, pad=1</td><td class="num">9,216 B</td><td class="num">&gt;&gt; 8</td><td>Trunk</td></tr>
-                  <tr class="row-teal"><td>EE Head (Gate)</td><td>4 logits</td><td>GAP(&gt;&gt;6) + 32×4</td><td class="num">128 B</td><td class="num">&gt;&gt; 5</td><td>Fast Exit</td></tr>
-                  <tr><td><strong>Conv4 / 5 / 6</strong></td><td>8×8×64→64→32</td><td>3×3, s=1, pad=1</td><td class="num">73,728 B</td><td class="num">6 / 8 / 9</td><td>Deep Only</td></tr>
-                  <tr class="row-copper"><td>Deep Head</td><td>4 logits</td><td>GAP(&gt;&gt;6) + 32×4</td><td class="num">128 B</td><td class="num">&gt;&gt; 5</td><td>Deep Out</td></tr>
+                  <tr><td class="num"><strong>0</strong></td><td>CONV3X3</td><td>32×32×3 → 16×16×32 +P</td><td class="num">864 B</td><td class="num">&gt;&gt; 7</td><td class="num">0.6%</td></tr>
+                  <tr><td class="num"><strong>1–2</strong></td><td>CONV3X3</td><td>16→8 +P, 8×8×32</td><td class="num">18,432 B</td><td class="num">7 / 8</td><td class="num">40–50%</td></tr>
+                  <tr class="row-teal"><td class="num"><strong>3–4</strong></td><td>GAP_FC + BR</td><td>EE 32→4, →PC=11</td><td class="num">128 B</td><td class="num">&gt;&gt; 5</td><td class="num">THR=34</td></tr>
+                  <tr><td class="num"><strong>5</strong></td><td>CONV3X3</td><td>8×8×32 → 8×8×64</td><td class="num">18,432 B</td><td class="num">&gt;&gt; 7</td><td class="num"><strong>81.4%</strong></td></tr>
+                  <tr><td class="num"><strong>6–7</strong></td><td>DW5 + PW5</td><td>64 → 64 → 96</td><td class="num">6,720 B</td><td class="num">7 / 7</td><td class="num">52–57%</td></tr>
+                  <tr class="row-copper"><td class="num"><strong>8–10</strong></td><td>DW6+PW6+FC</td><td>96 → 32 → 4 logits</td><td class="num">4,064 B</td><td class="num">7 / 5</td><td class="num">62–64%</td></tr>
                 </tbody>
               </table>
             </div>
             <div>
-              <div class="col-heading">Public-Only QAT Pipeline</div>
+              <div class="col-heading">Public-Only QAT + CLE</div>
               <ul class="clean-list" style="gap: 20px;">
-                <li style="font-size: 26px;"><strong>Strictly public splits:</strong> CIFAR-4 (19k train / 1k val / 4k test) + STL-10 real photos (1.8k / 0.2k / 3.2k, downscaled to 32×32).</li>
-                <li style="font-size: 26px;"><strong>Zero test leakage:</strong> QAT checkpoint &amp; <code>THR = 34</code> selected strictly on train-carved validation.</li>
-                <li style="font-size: 26px;"><strong>100% integer math:</strong> BatchNorm folded; 120 FP32 + 40 QAT epochs; power-of-2 shifts + <code>FC &gt;&gt; 5</code>.</li>
+                <li style="font-size: 25px;"><strong>Zero test leakage:</strong> CIFAR-4 (19k/1k/4k), STL-10 (1.8k/0.2k/3.2k), Oxford-IIIT Pet trainval (balanced 25% each).</li>
+                <li style="font-size: 25px;"><strong>CLE + INT8 QAT:</strong> Cross-Layer Equalization + BN folding + power-of-2 shifts.</li>
+                <li style="font-size: 25px;"><strong>100% unified CAM:</strong> both exits end at 8×8×32 (2,048 B FM / 2,065 B pkt).</li>
               </ul>
             </div>
           </div>
           <div class="slide-footer">
-            <span>Total footprint: 93,024 B conv (2,907 × 256-bit ROM words) + 256 B FC = 93,280 B (91.1 KB) + 256 INT32 biases.</span>
+            <span>Total weights: 1,512 × 256-bit conv (48,384 B = 47.25 KB) + 256 B FC = 48,640 B + 448 INT32 biases. PC=11..15 = HALT.</span>
             <span>03 / 10</span>
           </div>
         </div>
       </section>
 
-      <!-- ===========================================
-           SLIDE 4: PL MICROARCHITECTURE & WP486 DATAFLOW (04 / 10)
-           =========================================== -->
-      <section class="slide" data-notes="[2:40-3:45] Explain the top-level block diagram (top) and streaming memory/compute datapath (bottom). Using Xilinx WP486 pre-adder packing, we fit 32 INT8 MAC lanes into just 16 DSP48E1 slices. Ping-pong BRAMs (IMG 4KB, FM_A 8KB, FM_B 4KB) and a 3x512B rolling line buffer run all 6 layers without external DDR or Zynq PS.">
+      <!-- SLIDE 4: RTL MICROARCHITECTURE & WP486 DATAFLOW (04 / 10) -->
+      <section class="slide" data-notes="[2:35-3:40] Walk through the Layer-ISA block diagram and streaming dataflow with WP486, 4-lane WB, and non-zero bitmask skipping.">
         <div class="slide-inner">
           <div class="eyebrow reveal d1">03 · Methods — PL Microarchitecture</div>
-          <h2 class="action-title reveal d2">One 32-lane Dual-INT8 MAC array (16 DSP48E1) and rolling 3-row line buffers execute all 6 layers</h2>
+          <h2 class="action-title reveal d2">2-pixel WP486 SIMD, 4-lane pipelined WB (−72.4% LUTs), and zero-skip run inside 22/45 BRAM36</h2>
           <div class="slide-body fig-left reveal d3">
             <div class="figure-stack">
               <div class="figure-frame" style="height: 360px;">
-                <img src="../diagrams/01-rtl-block-diagram.png" alt="Top-level PL RTL block diagram" style="max-height: 324px; object-fit: contain;" />
+                <img src="../diagrams/01-rtl-block-diagram.png" alt="v3 Layer-ISA RTL block diagram" style="max-height: 324px; object-fit: contain;" />
               </div>
               <div class="figure-frame" style="height: 340px;">
-                <img src="../diagrams/03-bram-dsp-dataflow.png" alt="BRAM and DSP48E1 dataflow diagram" style="max-height: 304px; object-fit: contain;" />
+                <img src="../diagrams/03-bram-dsp-dataflow.png" alt="v3 BRAM and Dual-INT8 DSP dataflow" style="max-height: 304px; object-fit: contain;" />
               </div>
             </div>
             <div>
-              <div class="col-heading">Hardware Reuse Pillars</div>
+              <div class="col-heading">Key RTL Optimizations</div>
               <ul class="clean-list" style="gap: 22px;">
-                <li style="font-size: 26px;"><strong>WP486 Dual-INT8 DSPs:</strong> 16 DSP48E1 slices compute 32 INT8 MACs/clk with exact borrow correction.</li>
-                <li style="font-size: 26px;"><strong>Rolling 3-row buffer:</strong> 3× 512 B RAMB18 banks cache full rows (max 512 B) to cut FM reads ~3×.</li>
-                <li style="font-size: 26px;"><strong>Safe UART control:</strong> <code>!busy</code> guards IMG writes (<code>0x5AA5</code>); <code>0x5AB5</code> latches INT16 <code>EE_THR</code> live.</li>
+                <li style="font-size: 25px;"><strong>64 MACs/cyc (32 DSPs):</strong> 2 neighboring pixels share 1 weight word via WP486 pre-adder packing.</li>
+                <li style="font-size: 25px;"><strong>4-lane 2-stage WB:</strong> <code>u_wb</code> shrunk 2,254 → 623 LUTs (−72.4%), closing 100.0 MHz.</li>
+                <li style="font-size: 25px;"><strong>4-bank LB + NZ mask:</strong> registered 1-bit zero-skip check skips all 64 MACs in 1 gate.</li>
               </ul>
             </div>
           </div>
           <div class="slide-footer">
-            <span>Pure Verilog-2001 PL RTL: mac_array_32.v, conv_layer_ctrl.v, early_exit_head.v, result_streamer.v, early_exit_cnn_top.v.</span>
+            <span>Modules: early_exit_cnn_top, conv_layer_ctrl, mac_array_2px, wb_postproc_8, line_buffer_4bank, spi_slave, zero7_top, zybo_top.</span>
             <span>04 / 10</span>
           </div>
         </div>
       </section>
 
-      <!-- ===========================================
-           SLIDE 5: FSM, XSIM VERIFICATION & SPEEDUP (05 / 10)
-           =========================================== -->
-      <section class="slide" data-notes="[3:45-4:50] Show measured cycle latency and our controller FSM. Skipping Conv4-6 saves 173,392 cycles (48% reduction, 1.92x faster). All four simulation test suites pass 100% bit-exact, including end-to-end bit-serial UART RX/TX, runtime threshold switching, and the !busy corruption guard.">
+      <!-- SLIDE 5: FSM, 7/7 XSIM & ZERO-SKIP SPEEDUP (05 / 10) -->
+      <section class="slide" data-notes="[3:40-4:45] Highlight 0.591 ms Fast Exit (1,693 FPS), -22.9% Zero-Skip savings on IMG 5, and all 7 automated XSim suites passing bit-exact.">
         <div class="slide-inner">
-          <div class="eyebrow reveal d1">04 · Results — Early-Exit Speedup &amp; Bit-Exact XSim</div>
-          <h2 class="action-title reveal d2">Early exit cuts latency from 361,249 to 187,857 cycles (1.92× faster) with 4/4 XSim suites bit-exact</h2>
+          <div class="eyebrow reveal d1">04 · Results — 100 MHz Latency &amp; 7/7 Bit-Exact XSim</div>
+          <h2 class="action-title reveal d2">100 MHz latency hits 0.591 ms (1,693 FPS) with zero-skip saving 22.9% and 7/7 XSim suites bit-exact</h2>
           <div class="slide-body fig-left reveal d3">
             <div class="figure-stack">
               <div class="figure-frame" style="height: 410px; padding: 18px 24px;">
                 <div style="width:100%; display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                  <span style="font-family:var(--font-display); font-size:22px; font-weight:700;">Measured Inference Cycles (Vivado 2026.1 XSim)</span>
-                  <span class="badge-callout" style="font-size:17px; padding:5px 12px;">1.92× Faster (−48.0% cycles)</span>
+                  <span style="font-family:var(--font-display); font-size:22px; font-weight:700;">Measured Inference Cycles @ 100 MHz (XSim)</span>
+                  <span class="badge-callout" style="font-size:17px; padding:5px 12px;">1,693 FPS Fast · −22.9% ZSkip</span>
                 </div>
-                <svg viewBox="0 0 980 340" width="960" height="330" role="img" aria-label="Bar chart of inference cycles">
-                  <!-- Gridlines (max 400k = 240px -> 100k = 60px; base y=270) -->
+                <svg viewBox="0 0 980 340" width="960" height="330" role="img" aria-label="v3 inference cycles bar chart">
                   <line x1="100" y1="270" x2="940" y2="270" stroke="#27272a" stroke-width="2.5"/>
                   <line x1="100" y1="210" x2="940" y2="210" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
                   <line x1="100" y1="150" x2="940" y2="150" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
                   <line x1="100" y1="90"  x2="940" y2="90"  stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
                   <line x1="100" y1="30"  x2="940" y2="30"  stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
                   <text x="88" y="276" text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">0</text>
-                  <text x="88" y="216" text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">100k</text>
-                  <text x="88" y="156" text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">200k</text>
-                  <text x="88" y="96"  text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">300k</text>
-                  <text x="88" y="36"  text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">400k</text>
-                  <!-- Fast Exit: 187,857 -> 112.7px -> y=157.3 -->
-                  <rect x="145" y="157" width="135" height="113" rx="6" fill="#0f766e" stroke="#141416" stroke-width="2"/>
-                  <text x="212" y="145" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#0f766e">187,857</text>
+                  <text x="88" y="216" text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">30k</text>
+                  <text x="88" y="156" text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">60k</text>
+                  <text x="88" y="96"  text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">90k</text>
+                  <text x="88" y="36"  text-anchor="end" font-family="IBM Plex Mono" font-size="16" fill="#52525b">120k</text>
+                  <!-- scale: 120k = 240px -> 1k = 2px -->
+                  <rect x="145" y="152" width="135" height="118" rx="6" fill="#0f766e" stroke="#141416" stroke-width="2"/>
+                  <text x="212" y="140" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#0f766e">59,057</text>
                   <text x="212" y="302" text-anchor="middle" font-family="IBM Plex Sans" font-size="19" font-weight="700" fill="#141416">Fast Exit</text>
-                  <text x="212" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">1.503 ms @125M</text>
-                  <!-- CIFAR-4 Avg: 272,854 -> 163.7px -> y=106.3 -->
-                  <rect x="350" y="106" width="135" height="164" rx="6" fill="#3f3f46" stroke="#141416" stroke-width="2"/>
-                  <text x="417" y="94" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#3f3f46">272,854</text>
-                  <text x="417" y="302" text-anchor="middle" font-family="IBM Plex Sans" font-size="19" font-weight="700" fill="#141416">CIFAR-4 Avg</text>
-                  <text x="417" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">2.183 ms (51% EE)</text>
-                  <!-- STL-10 Avg: 288,910 -> 173.3px -> y=96.7 -->
-                  <rect x="555" y="97" width="135" height="173" rx="6" fill="#71717a" stroke="#141416" stroke-width="2"/>
-                  <text x="622" y="85" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#52525b">288,910</text>
-                  <text x="622" y="302" text-anchor="middle" font-family="IBM Plex Sans" font-size="19" font-weight="700" fill="#141416">STL-10 Avg</text>
-                  <text x="622" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">2.311 ms (42% EE)</text>
-                  <!-- Deep Path: 361,249 -> 216.7px -> y=53.3 -->
-                  <rect x="760" y="53" width="135" height="217" rx="6" fill="#b45309" stroke="#141416" stroke-width="2"/>
-                  <text x="827" y="41" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#b45309">361,249</text>
-                  <text x="827" y="302" text-anchor="middle" font-family="IBM Plex Sans" font-size="19" font-weight="700" fill="#141416">Deep Path</text>
-                  <text x="827" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">2.890 ms @125M</text>
+                  <text x="212" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">0.591 ms (1,693 FPS)</text>
+
+                  <rect x="350" y="127" width="135" height="143" rx="6" fill="#3f3f46" stroke="#141416" stroke-width="2"/>
+                  <text x="417" y="115" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#3f3f46">71,308</text>
+                  <text x="417" y="302" text-anchor="middle" font-family="IBM Plex Sans" font-size="19" font-weight="700" fill="#141416">C4 Avg THR=34</text>
+                  <text x="417" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">0.713 ms (1,402 FPS)</text>
+
+                  <rect x="555" y="100" width="135" height="170" rx="6" fill="#b45309" stroke="#141416" stroke-width="2"/>
+                  <text x="622" y="88" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#b45309">84,914</text>
+                  <text x="622" y="302" text-anchor="middle" font-family="IBM Plex Sans" font-size="19" font-weight="700" fill="#141416">Deep Path</text>
+                  <text x="622" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">0.849 ms (1,178 FPS)</text>
+
+                  <rect x="760" y="40" width="135" height="230" rx="6" fill="#71717a" stroke="#141416" stroke-width="2"/>
+                  <text x="827" y="28" text-anchor="middle" font-family="IBM Plex Mono" font-size="19" font-weight="600" fill="#52525b">115,096</text>
+                  <text x="827" y="302" text-anchor="middle" font-family="IBM Plex Sans" font-size="19" font-weight="700" fill="#141416">IMG 5 No-ZSkip</text>
+                  <text x="827" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="#52525b">1.151 ms (ZSkip=0)</text>
                 </svg>
               </div>
               <div class="figure-frame" style="height: 290px; padding: 12px;">
-                <img src="../diagrams/02-early-exit-fsm.png" alt="Early-Exit Controller FSM" style="max-height: 264px; object-fit: contain;" />
+                <img src="../diagrams/02-early-exit-fsm.png" alt="v3 Layer-ISA Controller FSM" style="max-height: 264px; object-fit: contain;" />
               </div>
             </div>
             <div>
-              <div class="col-heading">4/4 XSim Suites Passed</div>
+              <div class="col-heading">7 / 7 XSim Suites Passed</div>
               <ul class="clean-list" style="gap: 18px;">
-                <li style="font-size: 25px;"><strong>665 / 346 FPS @ 125 MHz:</strong> Fast Exit 1.503 ms vs Deep 2.890 ms (1.879 / 3.612 ms @ 100 MHz).</li>
-                <li style="font-size: 25px;"><strong>10/10 real frames bit-exact:</strong> 5 CIFAR-4 + 5 STL-10 match all 40 logits &amp; 20,480/20,480 FM bytes.</li>
-                <li style="font-size: 25px;"><strong>Bit-serial UART loopback:</strong> 3,072 B RX → inference → 2,065 B TX verified bit-for-bit.</li>
-                <li style="font-size: 25px;"><strong>Live THR + !busy guard:</strong> <code>0x5AB5</code> flips paths; 0/16 poison bytes corrupt <code>img_bram</code>.</li>
+                <li style="font-size: 25px;"><strong>10/10 real images bit-exact:</strong> 5 CIFAR-4 + 5 STL-10 match all 20,480/20,480 FM bytes &amp; checksums.</li>
+                <li style="font-size: 25px;"><strong>Zero-Skip proof (IMG 5):</strong> 115,096 → 88,710 cyc (−22.9% / 26,386 saved), bit-exact.</li>
+                <li style="font-size: 25px;"><strong>SPI0 20 MHz + UART E2E:</strong> 3,072 B RX → 2,065 B TX verified bit-for-bit on both buses.</li>
+                <li style="font-size: 25px;"><strong>Live safety &amp; ISA tests:</strong> <code>0x5AB5</code> THR, <code>!busy</code> (0/16 bad), <code>0x5AC5</code> PC=4→HALT (62,331 cyc).</li>
               </ul>
             </div>
           </div>
           <div class="slide-footer">
-            <span>Verified in Vivado 2026.1 XSim (sim/tb_early_exit_cnn.v) against pure-integer NumPy golden reference.</span>
+            <span>Verified in Vivado 2026.1 XSim (sim/tb_early_exit_cnn.v) vs pure-integer NumPy golden reference.</span>
             <span>05 / 10</span>
           </div>
         </div>
       </section>
 
-      <!-- ===========================================
-           SLIDE 6: FULL-TEST ACCURACY & PARETO FRONTIER (06 / 10)
-           =========================================== -->
-      <section class="slide" data-notes="[4:50-5:50] Emphasize scientific honesty: every accuracy metric is bit-exact INT8 on the complete, untouched official CIFAR-4 (4,000) and STL-10 (3,200) test splits. At THR=34, over half of CIFAR-4 frames exit early at 97.01% precision with zero overall accuracy drop, and STL-10 real photos gain +0.19% over deep-only.">
+      <!-- SLIDE 6: UNBIASED ACCURACY & PARETO SWEEP (06 / 10) -->
+      <section class="slide" data-notes="[4:45-5:45] Present full official test-set accuracy, Pareto sweep, and honest ResNet-18 KD ablation decision.">
         <div class="slide-inner">
-          <div class="eyebrow reveal d1">05 · Results — Unbiased Accuracy &amp; Pareto Frontier</div>
-          <h2 class="action-title reveal d2">Full-test INT8 accuracy hits 86.48% on CIFAR-4 (0% drop) and 74.72% on STL-10 real photos</h2>
+          <div class="eyebrow reveal d1">05 · Results — Unbiased Accuracy &amp; Pareto Sweep</div>
+          <h2 class="action-title reveal d2">Full-test INT8 accuracy reaches 87.12% on CIFAR-4 and 75.91% on STL-10 real photos</h2>
           <div class="slide-body reveal d3" style="gap: 28px;">
             <table class="data-table table-compact">
               <thead>
                 <tr>
                   <th>Untouched Official Test Set</th>
-                  <th class="num">INT8 EE-Only</th>
-                  <th class="num">INT8 Deep-Only</th>
-                  <th class="num">INT8 Combined (THR=34)</th>
-                  <th class="num">Exit Rate</th>
+                  <th class="num">EE-Only</th>
+                  <th class="num">Deep-Only</th>
+                  <th class="num">Combined (THR=34)</th>
+                  <th class="num">EE Rate</th>
                   <th class="num">EE-Taken Acc</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td><strong>CIFAR-4 Full Test</strong> (4,000 images)</td>
-                  <td class="num">81.67%</td>
-                  <td class="num">86.48%</td>
-                  <td class="num" style="background:var(--teal-tint); color:#064e3b; font-weight:700;">86.48% (0.00% drop)</td>
-                  <td class="num"><strong>50.98%</strong></td>
-                  <td class="num"><strong>97.01%</strong></td>
+                  <td class="num">82.75%</td>
+                  <td class="num">87.22%</td>
+                  <td class="num" style="background:var(--teal-tint); color:#064e3b; font-weight:700;">87.12% (−0.10% drop)</td>
+                  <td class="num"><strong>52.62%</strong></td>
+                  <td class="num"><strong>97.20%</strong></td>
                 </tr>
                 <tr>
                   <td><strong>STL-10 Real Photos</strong> (3,200 images, 32×32)</td>
-                  <td class="num">71.06%</td>
-                  <td class="num">74.53%</td>
-                  <td class="num" style="background:var(--teal-tint); color:#064e3b; font-weight:700;">74.72% (+0.19% gain)</td>
-                  <td class="num"><strong>41.72%</strong></td>
-                  <td class="num"><strong>91.99%</strong></td>
+                  <td class="num">72.59%</td>
+                  <td class="num">75.91%</td>
+                  <td class="num" style="background:var(--teal-tint); color:#064e3b; font-weight:700;">75.91% (0.00% drop)</td>
+                  <td class="num"><strong>43.72%</strong></td>
+                  <td class="num"><strong>90.71%</strong></td>
                 </tr>
               </tbody>
             </table>
@@ -799,27 +786,27 @@
                 <thead>
                   <tr>
                     <th class="num">UART THR</th>
-                    <th class="num">CIFAR-4 Exit</th>
-                    <th class="num">CIFAR-4 Acc</th>
-                    <th class="num">STL-10 Exit</th>
-                    <th class="num">STL-10 Acc</th>
-                    <th class="num">Avg Speedup</th>
+                    <th class="num">C4 Exit</th>
+                    <th class="num">C4 Acc</th>
+                    <th class="num">STL Exit</th>
+                    <th class="num">STL Acc</th>
+                    <th class="num">Avg Cyc (ms)</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td class="num">0 (Fast)</td><td class="num">100.0%</td><td class="num">81.67%</td><td class="num">100.0%</td><td class="num">71.06%</td><td class="num"><strong>1.92×</strong></td></tr>
-                  <tr><td class="num">16</td><td class="num">74.9%</td><td class="num">85.50%</td><td class="num">68.5%</td><td class="num">74.09%</td><td class="num">1.56×</td></tr>
-                  <tr><td class="num">24</td><td class="num">63.6%</td><td class="num">86.25%</td><td class="num">55.1%</td><td class="num">74.31%</td><td class="num">1.44×</td></tr>
-                  <tr class="row-teal"><td class="num">34 (Default)</td><td class="num">51.0%</td><td class="num">86.48%</td><td class="num">41.7%</td><td class="num">74.72%</td><td class="num">1.32×</td></tr>
-                  <tr class="row-copper"><td class="num">32767 (Deep)</td><td class="num">0.0%</td><td class="num">86.48%</td><td class="num">0.0%</td><td class="num">74.53%</td><td class="num">1.00×</td></tr>
+                  <tr><td class="num">0 (Fast)</td><td class="num">100.0%</td><td class="num">82.75%</td><td class="num">100.0%</td><td class="num">72.59%</td><td class="num"><strong>59,057 (0.591)</strong></td></tr>
+                  <tr><td class="num">16</td><td class="num">75.8%</td><td class="num">86.67%</td><td class="num">69.4%</td><td class="num">75.34%</td><td class="num">65,314 (0.653)</td></tr>
+                  <tr><td class="num">24</td><td class="num">65.3%</td><td class="num">87.02%</td><td class="num">56.7%</td><td class="num">75.69%</td><td class="num">68,030 (0.680)</td></tr>
+                  <tr class="row-teal"><td class="num">34 (Default)</td><td class="num">52.6%</td><td class="num">87.12%</td><td class="num">43.7%</td><td class="num">75.91%</td><td class="num">71,308 (0.713)</td></tr>
+                  <tr class="row-copper"><td class="num">32767 (Deep)</td><td class="num">0.0%</td><td class="num">87.22%</td><td class="num">0.0%</td><td class="num">75.91%</td><td class="num">84,914 (0.849)</td></tr>
                 </tbody>
               </table>
               <div>
-                <div class="col-heading">Generalization Takeaways</div>
+                <div class="col-heading">Key Findings</div>
                 <ul class="clean-list" style="gap: 16px;">
-                  <li style="font-size: 24px;"><strong>Zero accuracy tax:</strong> skips half of CIFAR-4 with 0.00% drop and gains +0.19% on real STL-10 photos.</li>
-                  <li style="font-size: 24px;"><strong>Per-class strength:</strong> Deer 91.7% &amp; Horse 92.5% on CIFAR-4 (86.1% &amp; 83.9% on STL-10).</li>
-                  <li style="font-size: 24px;"><strong>Live Pareto slider:</strong> judges sweep <code>THR=0..32767</code> over UART <code>0x5A 0xB5</code>.</li>
+                  <li style="font-size: 23.5px;"><strong>Zero real-photo drop:</strong> STL-10 keeps full 75.91% while exiting 43.7% early.</li>
+                  <li style="font-size: 23.5px;"><strong>KD ablation honesty:</strong> ResNet-18 KD hit 87.98% C4 / 75.38% STL; kept Run 2 for real photos.</li>
+                  <li style="font-size: 23.5px;"><strong>Per-class C4:</strong> 81.3 / 85.0 / 90.8 / 91.4% (dog jumped with Pet trainval).</li>
                 </ul>
               </div>
             </div>
@@ -831,104 +818,87 @@
         </div>
       </section>
 
-      <!-- ===========================================
-           SLIDE 7: POST-ROUTE UTILIZATION, TIMING & POWER (07 / 10)
-           =========================================== -->
-      <section class="slide" data-notes="[5:50-6:50] Present full post-route Vivado 2026.1 implementation results on Zybo Z7-10 at 125 MHz: 5,202 LUTs, 3,775 FFs, 16 DSP48E1 (20%), 34.5 BRAM36 tiles (76.7% of XC7S25), +0.170 ns WNS, 0.293 W total power, and zero routing warnings. Note transparently that our local Vivado install omits the spartan7 device pack, and synth_spartan7.tcl + zero7_s7.xdc are ready for one-command execution.">
+      <!-- SLIDE 7: DUAL-BOARD 100.0 MHz POST-ROUTE SIGNOFF (07 / 10) -->
+      <section class="slide" data-notes="[5:45-6:45] Both Spartan-7 ZERO7 and Zybo Z7-10 now have REAL post-route Vivado 2026.1 timing closure at 100.0 MHz and DRC-clean bitstreams, with over half the BRAM and LUTs still free on ZERO7.">
         <div class="slide-inner">
-          <div class="eyebrow reveal d1">06 · Results — Post-Route Utilization, 125 MHz Timing &amp; Power</div>
-          <h2 class="action-title reveal d2">Post-route implementation closes 125 MHz (+0.170 ns WNS, 0.293 W) within every XC7S25 limit</h2>
+          <div class="eyebrow reveal d1">06 · Results — Real Dual-Board Post-Route Signoff</div>
+          <h2 class="action-title reveal d2">Real post-route builds close 100.0 MHz on both ZERO7 Spartan-7 and Zybo Z7-10 with DRC-clean bitstreams</h2>
           <div class="slide-body fig-left reveal d3">
             <div class="figure-frame" style="height: 660px; padding: 24px;">
               <div style="width:100%; display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-                <span style="font-family:var(--font-display); font-size:23px; font-weight:700;">Post-Route PL Utilization (% of Device Capacity)</span>
-                <span class="badge-callout" style="font-size:18px; padding:6px 14px;">20% DSP · 76.7% S7 BRAM</span>
+                <span style="font-family:var(--font-display); font-size:23px; font-weight:700;">Post-Route Utilization (% of Capacity)</span>
+                <span class="badge-callout" style="font-size:18px; padding:6px 14px;">46.5% LUT · 48.9% BRAM</span>
               </div>
-              <svg viewBox="0 0 980 540" width="960" height="515" role="img" aria-label="Grouped bar chart of Zybo Z7-10 and Spartan-7 post-route utilization">
-                <!-- Legend -->
-                <rect x="600" y="10" width="20" height="20" fill="#141416" rx="3"/>
-                <text x="628" y="26" font-family="IBM Plex Sans" font-size="18" font-weight="600" fill="#141416">Zybo Z7-10</text>
-                <rect x="765" y="10" width="20" height="20" fill="#0f766e" rx="3"/>
-                <text x="793" y="26" font-family="IBM Plex Sans" font-size="18" font-weight="600" fill="#0f766e">ZERO7 S7*</text>
-                <!-- Gridlines (max 100% = 360px -> 1% = 3.6px; base y=430) -->
+              <svg viewBox="0 0 980 540" width="960" height="515" role="img" aria-label="Dual-board post-route utilization bar chart">
+                <rect x="520" y="10" width="20" height="20" fill="#0f766e" rx="3"/>
+                <text x="548" y="26" font-family="IBM Plex Sans" font-size="18" font-weight="600" fill="#0f766e">ZERO7 XC7S25</text>
+                <rect x="740" y="10" width="20" height="20" fill="#141416" rx="3"/>
+                <text x="768" y="26" font-family="IBM Plex Sans" font-size="18" font-weight="600" fill="#141416">Zybo Z7-10</text>
+                <!-- Gridlines (max 65% = 360px) -->
                 <line x1="90" y1="430" x2="940" y2="430" stroke="#27272a" stroke-width="2.5"/>
-                <line x1="90" y1="358" x2="940" y2="358" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
-                <line x1="90" y1="286" x2="940" y2="286" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
-                <line x1="90" y1="214" x2="940" y2="214" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
-                <line x1="90" y1="142" x2="940" y2="142" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
-                <line x1="90" y1="70"  x2="940" y2="70"  stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                <line x1="90" y1="319" x2="940" y2="319" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                <line x1="90" y1="208" x2="940" y2="208" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
+                <line x1="90" y1="98"  x2="940" y2="98"  stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6,6"/>
                 <text x="78" y="436" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">0%</text>
-                <text x="78" y="364" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">20%</text>
-                <text x="78" y="292" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">40%</text>
-                <text x="78" y="220" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">60%</text>
-                <text x="78" y="148" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">80%</text>
-                <text x="78" y="76"  text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">100%</text>
+                <text x="78" y="325" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">20%</text>
+                <text x="78" y="214" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">40%</text>
+                <text x="78" y="104" text-anchor="end" font-family="IBM Plex Mono" font-size="17" fill="#52525b">60%</text>
 
-                <!-- Group 1: LUTs (29.56% = 106px, 35.63% = 128px) -->
-                <rect x="125" y="324" width="54" height="106" rx="4" fill="#141416"/>
-                <rect x="185" y="302" width="54" height="128" rx="4" fill="#0f766e"/>
-                <text x="152" y="314" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#141416">29.6%</text>
-                <text x="212" y="292" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#0f766e">35.6%</text>
-                <text x="182" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="20" font-weight="700" fill="#141416">LUTs</text>
-                <text x="182" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="17" fill="#52525b">5,202</text>
+                <!-- LUTs (46.51% = 258px, 38.50% = 213px) -->
+                <rect x="145" y="172" width="66" height="258" rx="4" fill="#0f766e"/>
+                <rect x="219" y="217" width="66" height="213" rx="4" fill="#141416"/>
+                <text x="178" y="162" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" font-weight="600" fill="#0f766e">46.5%</text>
+                <text x="252" y="207" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" font-weight="600" fill="#141416">38.5%</text>
+                <text x="215" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="21" font-weight="700" fill="#141416">LUTs</text>
+                <text x="215" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" fill="#52525b">6,790 / 6,776</text>
 
-                <!-- Group 2: FFs (10.72% = 39px, 12.93% = 47px) -->
-                <rect x="290" y="391" width="54" height="39" rx="4" fill="#141416"/>
-                <rect x="350" y="383" width="54" height="47" rx="4" fill="#0f766e"/>
-                <text x="317" y="381" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#141416">10.7%</text>
-                <text x="377" y="373" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#0f766e">12.9%</text>
-                <text x="347" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="20" font-weight="700" fill="#141416">FFs</text>
-                <text x="347" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="17" fill="#52525b">3,775</text>
+                <!-- FFs (24.34% = 135px, 20.14% = 112px) -->
+                <rect x="355" y="295" width="66" height="135" rx="4" fill="#0f766e"/>
+                <rect x="429" y="318" width="66" height="112" rx="4" fill="#141416"/>
+                <text x="388" y="285" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" font-weight="600" fill="#0f766e">24.3%</text>
+                <text x="462" y="308" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" font-weight="600" fill="#141416">20.1%</text>
+                <text x="425" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="21" font-weight="700" fill="#141416">FFs</text>
+                <text x="425" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" fill="#52525b">7,107 / 7,090</text>
 
-                <!-- Group 3: DSP48E1 (20.0% = 72px, 20.0% = 72px) -->
-                <rect x="455" y="358" width="54" height="72" rx="4" fill="#141416"/>
-                <rect x="515" y="358" width="54" height="72" rx="4" fill="#0f766e"/>
-                <text x="482" y="348" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#141416">20.0%</text>
-                <text x="542" y="348" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#0f766e">20.0%</text>
-                <text x="512" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="20" font-weight="700" fill="#141416">DSP48E1</text>
-                <text x="512" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="17" fill="#52525b">16 / 80</text>
+                <!-- DSP48E1 (40.0% = 222px, 40.0% = 222px) -->
+                <rect x="565" y="208" width="66" height="222" rx="4" fill="#0f766e"/>
+                <rect x="639" y="208" width="66" height="222" rx="4" fill="#141416"/>
+                <text x="598" y="198" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" font-weight="600" fill="#0f766e">40.0%</text>
+                <text x="672" y="198" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" font-weight="600" fill="#141416">40.0%</text>
+                <text x="635" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="21" font-weight="700" fill="#141416">DSP48E1</text>
+                <text x="635" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" fill="#52525b">32 / 80</text>
 
-                <!-- Group 4: BRAM36 (57.50% = 207px, 76.67% = 276px) -->
-                <rect x="620" y="223" width="54" height="207" rx="4" fill="#141416"/>
-                <rect x="680" y="154" width="54" height="276" rx="4" fill="#0f766e"/>
-                <text x="647" y="213" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#141416">57.5%</text>
-                <text x="707" y="144" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#0f766e">76.7%</text>
-                <text x="677" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="20" font-weight="700" fill="#141416">BRAM36</text>
-                <text x="677" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="17" fill="#52525b">34.5 (155 KB)</text>
-
-                <!-- Group 5: IOBs (9.0% = 32px, 6.0% = 22px) -->
-                <rect x="785" y="398" width="54" height="32" rx="4" fill="#141416"/>
-                <rect x="845" y="408" width="54" height="22" rx="4" fill="#0f766e"/>
-                <text x="812" y="388" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#141416">9.0%</text>
-                <text x="872" y="398" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#0f766e">6.0%</text>
-                <text x="842" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="20" font-weight="700" fill="#141416">IOBs</text>
-                <text x="842" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="17" fill="#52525b">9 fixed</text>
+                <!-- BRAM36 (48.89% = 271px, 36.67% = 203px) -->
+                <rect x="775" y="159" width="66" height="271" rx="4" fill="#0f766e"/>
+                <rect x="849" y="227" width="66" height="203" rx="4" fill="#141416"/>
+                <text x="808" y="149" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" font-weight="600" fill="#0f766e">48.9%</text>
+                <text x="882" y="217" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" font-weight="600" fill="#141416">36.7%</text>
+                <text x="845" y="468" text-anchor="middle" font-family="IBM Plex Sans" font-size="21" font-weight="700" fill="#141416">BRAM36</text>
+                <text x="845" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="16" fill="#52525b">22 (21×36+2×18)</text>
               </svg>
             </div>
             <div>
               <div class="col-heading">Post-Route Sign-Off</div>
               <ul class="clean-list" style="gap: 18px;">
-                <li style="font-size: 25px;"><strong>125 MHz met:</strong> WNS +0.170 ns, TNS 0.000 ns (Fmax 127.7 MHz), WHS +0.023 ns (0/12,647 failing).</li>
-                <li style="font-size: 25px;"><strong>Low power &amp; cool:</strong> 0.293 W total (0.196 W dyn + 0.097 W static, 28.4 °C, 0.64 mJ/frame).</li>
-                <li style="font-size: 25px;"><strong>Clean silicon:</strong> 32 RAMB36 + 5 RAMB18 (155.25 KB), 0 LUTRAM, 0 latches, 0 routing warnings.</li>
-                <li style="font-size: 25px;"><strong>XC7S25 headroom:</strong> 10.5 BRAM36 tiles and 64 DSP48E1 slices spare.</li>
+                <li style="font-size: 24.5px;"><strong>ZERO7 xc7s25csga225-1:</strong> WNS +0.338 ns (Fmax 103.5 MHz), WHS +0.030 ns, 0.347 W (26.3 °C).</li>
+                <li style="font-size: 24.5px;"><strong>Zybo xc7z010clg400-1:</strong> WNS +0.258 ns (Fmax 102.6 MHz), WHS +0.020 ns, 0.378 W (29.4 °C).</li>
+                <li style="font-size: 24.5px;"><strong>Massive headroom:</strong> 53.5% LUTs, 60% DSPs, and 51.1% BRAM36 still free on ZERO7.</li>
+                <li style="font-size: 24.5px;"><strong>Both bitstreams ready:</strong> <code>zero7_top_xc7s25.bit</code> &amp; <code>fpga_board_top_zybo_z7.bit</code> (0 DRC errors).</li>
               </ul>
             </div>
           </div>
           <div class="slide-footer">
-            <span>*Post-route verified on xc7z010clg400-1 @ 125 MHz; xc7s25csga225-1 % mapped from identical PL netlist (local Vivado omits spartan7 pack; synth_spartan7.tcl ready).</span>
+            <span>Verified real Vivado 2026.1 post-route reports in vivado/*_xc7s25csga225.rpt and vivado/*_xc7z010clg400.rpt.</span>
             <span>07 / 10</span>
           </div>
         </div>
       </section>
 
-      <!-- ===========================================
-           SLIDE 8: LIVE WEBSERIAL X-RAY DEMO (08 / 10)
-           =========================================== -->
-      <section class="slide" data-notes="[6:50-7:55] Walk judges through the upgraded WebSerial X-Ray dashboard shown on the left. On contest day, we can drop any organizer photo or capture a live webcam frame, sweep the hardware threshold slider over UART 0x5A 0xB5, and toggle noise/blur/occlusion stress tests to watch Fast-to-Deep path switching and 8x8x32 CAM overlays update live.">
+      <!-- SLIDE 8: LIVE WEBSERIAL X-RAY DASHBOARD (08 / 10) -->
+      <section class="slide" data-notes="[6:45-7:50] Walk judges through the upgraded v3 dashboard: unseen photo upload, live threshold slider, Zero-Skip toggle, stress-test perturbations, and the 16-entry Layer-ISA viewer.">
         <div class="slide-inner">
           <div class="eyebrow reveal d1">07 · Results — Live Contest-Day X-Ray Demo</div>
-          <h2 class="action-title reveal d2">Live WebSerial X-Ray dashboard supports unseen photos, runtime threshold tuning, and stress tests</h2>
+          <h2 class="action-title reveal d2">WebSerial X-Ray dashboard exposes unseen photos, threshold tuning, Zero-Skip, and the 16-entry ISA</h2>
           <div class="slide-body fig-left reveal d3">
             <div class="figure-frame" style="height: 660px; padding: 12px;">
               <img src="../dashboard/verify_desktop.png" alt="Live X-Ray WebSerial CAM Dashboard" style="max-height: 636px; object-fit: contain;" />
@@ -936,76 +906,72 @@
             <div>
               <div class="col-heading">4-Step Live Judge Demo</div>
               <ul class="clean-list" style="gap: 18px;">
-                <li style="font-size: 24.5px;"><strong>1. Any unseen photo / webcam:</strong> drag-drop or capture → auto center-crop 32×32 INT8 → TX <code>0x5AA5</code> + 3,072 B @ 115.2k.</li>
-                <li style="font-size: 24.5px;"><strong>2. Live Pareto slider:</strong> sends <code>0x5AB5 &lt;i16&gt;</code> to sweep Fast Exit (0) through Deep Only (32767) live.</li>
-                <li style="font-size: 24.5px;"><strong>3. Live Stress-Test pills:</strong> toggle Noise, Blur, or Occlusion to force Fast → Deep switches &amp; CAM shifts.</li>
-                <li style="font-size: 24.5px;"><strong>4. 2,065-byte X-Ray CAM:</strong> decodes 8×8×32 FM, active 6-conv path, and 125/100 MHz speedup live.</li>
+                <li style="font-size: 24px;"><strong>1. Any unseen photo / webcam:</strong> drag-drop or capture → 32×32 INT8 → TX <code>0x5AA5</code> + 3,072 B.</li>
+                <li style="font-size: 24px;"><strong>2. Live Pareto slider (0x5AB5):</strong> sweeps Fast Exit (0) to Deep Only (32767) with C4/STL telemetry.</li>
+                <li style="font-size: 24px;"><strong>3. Zero-Skip (0x5AD5) &amp; Stress:</strong> toggle Zero-Skip + Noise / Blur / Occlusion to watch cycles &amp; CAM shift.</li>
+                <li style="font-size: 24px;"><strong>4. Live 16-entry Layer-ISA:</strong> highlights executed PC 0–4 vs PC 5–10 alongside 8×8×32 thermal CAM.</li>
               </ul>
             </div>
           </div>
           <div class="slide-footer">
-            <span>Zero-dependency WebSerial dashboard verified in headless Chrome with offline dual-path mock mode clearly labeled.</span>
+            <span>Zero-dependency WebSerial dashboard verified in headless Chrome (0 console errors) with dual-path offline mock mode.</span>
             <span>08 / 10</span>
           </div>
         </div>
       </section>
 
-      <!-- ===========================================
-           SLIDE 9: ENGINEERING TRADE-OFFS & LIMITS (09 / 10)
-           =========================================== -->
-      <section class="slide" data-notes="[7:55-8:50] Pre-empt judge questions transparently: highlight WP486 DSP efficiency and zero-drop early exit, then address three honest engineering limits—missing local Spartan-7 device files (script ready), 115.2k UART demo overhead vs fast PL compute, and 32x32 resolution limits on STL-10 dog vs cat separation.">
+      <!-- SLIDE 9: TRADE-OFFS & LIMITS (09 / 10) -->
+      <section class="slide" data-notes="[7:50-8:45] Address engineering trade-offs honestly: physical ZERO7 RPi SPI0 test pending board access, UART vs SPI0 speed, and 32x32 image detail ceiling.">
         <div class="slide-inner">
           <div class="eyebrow reveal d1">08 · Discussion — Trade-Offs &amp; Honest Sign-Off</div>
-          <h2 class="action-title reveal d2">Dual-INT8 DSP packing unlocks 32-lane throughput while three honest limits guide final sign-off</h2>
+          <h2 class="action-title reveal d2">Clean trade-offs keep the RTL student-explainable while leaving clear headroom for board testing</h2>
           <div class="slide-body two-col reveal d3">
             <div>
               <div class="col-heading">Key Architectural Wins</div>
               <ul class="clean-list" style="gap: 22px;">
-                <li style="font-size: 26px;"><strong>2× MAC density per DSP:</strong> WP486 packing keeps DSP48E1 at 20% while scaling to 6 layers and 32 lanes.</li>
-                <li style="font-size: 26px;"><strong>Zero-drop early exit:</strong> Conv3 widens the EE receptive field to 18×18, achieving 97.0% accuracy on exited CIFAR-4 frames.</li>
-                <li style="font-size: 26px;"><strong>Board-ready I/O safety:</strong> 2-FF input syncs, <code>!busy</code> RX guard, and explicit Zybo/ZERO7 XDC pinouts.</li>
+                <li style="font-size: 25.5px;"><strong>True generality:</strong> 64-bit <code>prog_mem</code> supports any layer graph up to 16 ops and reloads live via SPI0.</li>
+                <li style="font-size: 25.5px;"><strong>Balanced resource footprint:</strong> 46.5% LUT, 40% DSP, 48.9% BRAM on ZERO7 at 100.0 MHz (0.347 W).</li>
+                <li style="font-size: 25.5px;"><strong>Verified zero-skip &amp; I/O safety:</strong> −22.9% cycles on IMG 5, <code>!busy</code> guard, 2/3-FF syncs, official Zero7.xdc.</li>
               </ul>
             </div>
             <div>
-              <div class="col-heading col-heading--copper">Honest Limitations &amp; Mitigations</div>
+              <div class="col-heading col-heading--copper">Honest Limits &amp; Next Step</div>
               <ul class="clean-list clean-list--copper" style="gap: 22px;">
-                <li style="font-size: 26px;"><strong>Local Spartan-7 device pack:</strong> Vivado 2026.1 here lacks <code>xc7s25</code> files; <code>synth_spartan7.tcl</code> runs one-command sign-off on a full install.</li>
-                <li style="font-size: 26px;"><strong>UART demo bandwidth:</strong> 115.2k baud takes ~179 ms per 2,065 B CAM packet while PL compute runs at 346–665 FPS.</li>
-                <li style="font-size: 26px;"><strong>32×32 real-photo detail:</strong> downscaling STL-10 blurs fine cat/dog cues (57.4% dog vs 86.1% deer).</li>
+                <li style="font-size: 25.5px;"><strong>On-board ZERO7 bring-up:</strong> bitstream &amp; XDC are verified; physical RPi 5 SPI0 link test awaits board access.</li>
+                <li style="font-size: 25.5px;"><strong>UART debug throughput:</strong> 115.2k UART takes 266.7 ms/img; 20 MHz SPI0 cuts RX to ~1.2 ms.</li>
+                <li style="font-size: 25.5px;"><strong>32×32 dog vs cat ceiling:</strong> downscaled STL-10 limits fine texture (63.3% dog vs 85.1% deer).</li>
               </ul>
             </div>
           </div>
           <div class="slide-footer">
-            <span>All reports archived in vivado/ (util, timing, power), sim/ (golden_outputs.txt), and docs/lsi_contest_summary.md.</span>
+            <span>Complete technical handoff in HANDOFF.md; 3-minute script &amp; Judge Q&amp;A in docs/ARCHITECTURE_GUIDE.md.</span>
             <span>09 / 10</span>
           </div>
         </div>
       </section>
 
-      <!-- ===========================================
-           SLIDE 10: CONCLUSIONS & REFERENCES (10 / 10 — STAYS UP FOR Q&A)
-           =========================================== -->
-      <section class="slide slide--dark" data-notes="[8:50-9:40] Conclude on Slide 10 and leave it visible during the 5-minute Q&A. Summarize all four verified achievements and invite questions on WP486 DSP packing, unbiased CIFAR-4/STL-10 QAT, or the live WebSerial CAM demo.">
+      <!-- SLIDE 10: CONCLUSIONS & REFERENCES (10 / 10) -->
+      <section class="slide slide--dark" data-notes="[8:45-9:30] Keep Slide 10 visible during the 5-minute Q&A.">
         <div class="slide-inner">
           <div class="eyebrow reveal d1">Conclusions &amp; References · 30th LSI Design Contest</div>
-          <h2 class="action-title reveal d2">Pure-PL Dual-INT8 early-exit CNN delivers 86.5% accuracy, 1.92× speedup, and live CAM on 7-series</h2>
+          <h2 class="action-title reveal d2">Programmable Layer-ISA INT8 Early-Exit CNN closes 100 MHz on Spartan-7 ZERO7 at 1,693 FPS</h2>
           <div class="slide-body reveal d3" style="margin-top: 8px; gap: 28px;">
             <ul class="clean-list clean-list--light" style="gap: 22px;">
-              <li style="font-size: 26px;"><strong>1. Zero-drop accuracy on public benchmarks:</strong> 86.48% on full 4,000 CIFAR-4 (51.0% EE) and 74.72% on full 3,200 STL-10 real photos (41.7% EE).</li>
-              <li style="font-size: 26px;"><strong>2. 100% bit-exact PL RTL (4/4 XSim suites):</strong> 187,857 vs 361,249 cycles (1.92× faster), live <code>0x5AB5</code> threshold, <code>!busy</code> RX guard, 20,480/20,480 FM bytes.</li>
-              <li style="font-size: 26px;"><strong>3. Post-route verified &amp; XC7S25-ready:</strong> 5,202 LUTs, 16 Dual-INT8 DSP48E1 (20%), 34.5 BRAM36 (76.7% S7-25), +0.170 ns WNS @ 125 MHz, 0.293 W.</li>
-              <li style="font-size: 26px;"><strong>4. Contest-day WebSerial X-Ray demo:</strong> arbitrary photo/webcam upload, live Pareto slider, stress-test toggles, and 8×8×32 thermal CAM.</li>
+              <li style="font-size: 25.5px;"><strong>1. Unbiased public-data accuracy:</strong> 87.12% on full 4,000 CIFAR-4 (52.6% EE) and 75.91% on full 3,200 STL-10 real photos (43.7% EE, 0% drop).</li>
+              <li style="font-size: 25.5px;"><strong>2. 7/7 bit-exact XSim suites:</strong> 0.591 ms Fast / 0.849 ms Deep @ 100 MHz, −22.9% zero-skip, 20 MHz SPI0 + UART, live ISA reload.</li>
+              <li style="font-size: 25.5px;"><strong>3. Real dual-board post-route bitstreams:</strong> ZERO7 6,790 LUT (46.5%), 32 DSP (40%), 22/45 BRAM (48.9%), WNS +0.338 ns, 0.347 W, 0 DRC errors.</li>
+              <li style="font-size: 25.5px;"><strong>4. Contest-day explainable demo:</strong> WebSerial X-Ray dashboard with photo upload, live THR/Zero-Skip controls, ISA viewer, and 8×8×32 CAM.</li>
             </ul>
             <div style="border-top: 1.5px solid #3f3f46; padding-top: 18px; font-size: 18px; line-height: 1.5; color: #d4d4d8;">
-              <strong>[1]</strong> B. Zhou et al., "Learning Deep Features for Discriminative Localization," <em>CVPR</em>, 2016, pp. 2921–2929. &nbsp;
+              <strong>[1]</strong> Y. Fu et al., <em>Deep Learning with INT8 Optimization on Xilinx Devices (WP486)</em>, Xilinx, 2017. &nbsp;
               <strong>[2]</strong> S. Teerapittayanon et al., "BranchyNet," <em>ICPR</em>, 2016, pp. 2464–2469.<br/>
-              <strong>[3]</strong> Y. Fu et al., <em>Deep Learning with INT8 Optimization on Xilinx Devices (WP486)</em>, Xilinx, 2017. &nbsp;
-              <strong>[4]</strong> AMD, <em>7 Series FPGAs Overview (DS180)</em>, 2020. &nbsp;
-              <strong>[5]</strong> Krizhevsky (CIFAR-10, 2009); Coates et al. (STL-10, <em>AISTATS</em> 2011).
+              <strong>[3]</strong> B. Zhou et al., "Learning Deep Features for Discriminative Localization," <em>CVPR</em>, 2016, pp. 2921–2929. &nbsp;
+              <strong>[4]</strong> Howard et al., "MobileNets," 2017. &nbsp;
+              <strong>[5]</strong> AMD, <em>DS180</em>, 2020.
             </div>
           </div>
           <div class="slide-footer">
-            <span>Questions or feedback welcome · Farrell · Workspace: rtl/ · python/ · vivado/ · dashboard/ · diagrams/</span>
+            <span>Questions or feedback welcome · Farrell · Artifacts: rtl/ · python/ · vivado/ · dashboard/ · submission/</span>
             <span>10 / 10</span>
           </div>
         </div>

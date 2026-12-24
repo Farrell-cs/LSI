@@ -72,5 +72,16 @@ vivado -mode batch -source vivado/impl_zybo_z7.tcl
 
 ## 6. Sync Status & Remaining Item
 
-- All v3 deliverables (`dashboard/`, `diagrams/`, `docs/`, `slides/`, `submission/`, `HANDOFF.md`, `README.md`) are synced to the verified v3 `100.0 MHz` metrics above.
-- Remaining hardware step: physical RPi 5 SPI0 bring-up on the ZERO7 board once connected.
+- All v3 deliverables (`dashboard/`, `diagrams/`, `docs/`, `slides/`, `submission/`, `HANDOFF.md`, `README.md`) are synced to the verified v3 `100.0 MHz` metrics above and committed on `main`.
+- Remaining hardware step for v3: physical RPi 5 SPI0 bring-up on the ZERO7 board once connected.
+
+## 7. Planned v4 Upgrade ("Ezo-Guard" 4-Pillar Spec — Pending Review & Verification)
+
+Full rationale, beginner explanations, and study links are in `docs/V4_STUDY_AND_DESIGN.md`. Committed `main` remains on verified v3 until v4 passes full XSim + dual-board `100.0 MHz` Vivado signoff.
+
+- **Pillar 1 — Residual Layer-ISA (`OP_RES_ADD` + 2 KB `fm_skip` + Signed Linear `PW1x1`)**: Expand `prog_mem` to `32 x 64-bit` (`pc[4:0]`), fix `!relu_en` in `wb_postproc_8.v` to signed `>>>` + `[-128..127]` clamp, and add `OP_RES_ADD = 6` (`ir[0]=0`: save `8x8x32` skip to 2 KB `fm_skip` / `1 RAMB36E1`; `ir[0]=1`: `ReLU(fm_skip_u7 + fm_src_s8)` clamped `[0..127]`, QAT scale-matched `act_scale(proj) == act_scale(skip)`, 256 cyc, 0 DSP) for MobileNetV2 Inverted Residual Blocks (`<= 43 KB` weights).
+- **Pillar 2 — Sparsity-Aware QAT + Live `skipped_cycles`**: L1 activation penalty targets `75–85%` ReLU zeros (driving existing Zero-Skip from `-22.9%` to `-35..48%` at 0 extra LUTs); expose `skipped_cycles[31:0]` in TX packet header `[8..11]`.
+- **Pillar 3 — 3-Tier Anytime Confidence (2-XOR H-Flip TTA)**: Fast Exit -> Deep IRB -> selective horizontal-flip pass (`col_eff = 31 - col` on `img_bram`, averaging Pass-0 + Pass-1 logits) when `tta_en` is set and deep margin `< DEF_TTA_THR`, plus `low_conf` header warning bit (never overrides 4-class predictions).
+- **Pillar 4 — On-Chip Silicon CAM + 4B BBox (`89 B` Compact Mode) + ZERO7 `N1` WS2812B Fix**: Compute `8x8` uint8 CAM (`64 B`) + `(x0, y0, x1, y1)` BBox inside `early_exit_head.v` (+1 DSP -> `33/80`), add `89 B` Compact Mode vs `2,073 B` Full FM Mode via `0x5A 0xD5` (`bit[0]=zero_skip_en`, `bit[1]=tta_en`, `bit[2]=compact_cam_en`), and replace plain GPIO on ZERO7 pin `N1` with an 800 kHz `ws2812b_driver.v` (`Red`=Deer, `Amber`=Horse, `Cyan`=Cat, `Blue`=Dog).
+- **Explicitly cut from v4**: `XADC` thermal throttling, `BUFGCE` clock-splitting (preserves tight `WHS`), Dual-Brain (`+12 BRAM`), Mixed INT4, and 16-bit MISR.
+- **Projected v4 XC7S25 targets**: `~7,350 LUTs (50%)`, `33/80 DSP (41%)`, `23/45 BRAM (51%)`, `100.0 MHz`, CIFAR-4 `~89–91%`, STL-10 `~79–82%`.

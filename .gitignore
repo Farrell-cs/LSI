@@ -5,6 +5,10 @@ __pycache__/
 *.py[cod]
 python/data/
 python/resnet18_teacher*.pt
+python/*teacher*.pt
+python/exp_overnight/
+python/kd_cache*.pt
+*.saif
 
 # Node dependencies and local tool markers
 node_modules/

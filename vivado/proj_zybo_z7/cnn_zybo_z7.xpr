@@ -7,7 +7,7 @@
 <Project Product="Vivado" Version="7" Minor="72" Path="C:/Users/farre/Documents/S1/Projects/CNN/vivado/proj_zybo_z7/cnn_zybo_z7.xpr">
   <DefaultLaunch Dir="$PRUNDIR"/>
   <Configuration>
-    <Option Name="Id" Val="4ee0ea9fc77548ea8a2091d76f6cfe51"/>
+    <Option Name="Id" Val="cee382544ea34404bb199fb099269702"/>
     <Option Name="Part" Val="xc7z010clg400-1"/>
     <Option Name="CompiledLibDir" Val="$PCACHEDIR/compile_simlib"/>
     <Option Name="CompiledLibDirXSim" Val=""/>
@@ -152,6 +152,14 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
+      <File Path="$PPRDIR/../../rtl/ws2812b_driver.v">
+        <FileInfo>
+          <Attr Name="AutoDisabled" Val="1"/>
+          <Attr Name="UsedIn" Val="synthesis"/>
+          <Attr Name="UsedIn" Val="implementation"/>
+          <Attr Name="UsedIn" Val="simulation"/>
+        </FileInfo>
+      </File>
       <File Path="$PPRDIR/../../rtl/zero7_top.v">
         <FileInfo>
           <Attr Name="AutoDisabled" Val="1"/>
@@ -205,8 +213,14 @@
       <Config>
         <Option Name="DesignMode" Val="RTL"/>
         <Option Name="TopModule" Val="zybo_top"/>
-        <Generic Name="CLKOUT_DIV" Val="10.0"/>
-        <Generic Name="CLKS_PER_BIT" Val="868"/>
+        <Generic Name="CLK_FREQ_HZ" Val="140000000"/>
+        <Generic Name="DIVCLK_DIVIDE" Val="5"/>
+        <Generic Name="CLKFBOUT_MULT_F" Val="28.0"/>
+        <Generic Name="CLKOUT0_DIVIDE_F" Val="5.0"/>
+        <Generic Name="CLKS_PER_BIT" Val="1215"/>
+        <Generic Name="CAM_SHIFT_DELTA" Val="2"/>
+        <Generic Name="DEF_EE_THR" Val="68"/>
+        <Generic Name="DEF_TTA_THR" Val="264"/>
       </Config>
     </FileSet>
     <FileSet Name="constrs_1" Type="Constrs" RelSrcDir="$PSRCDIR/constrs_1" RelGenDir="$PGENDIR/constrs_1">

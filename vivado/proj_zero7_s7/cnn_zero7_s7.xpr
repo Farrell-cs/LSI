@@ -7,7 +7,7 @@
 <Project Product="Vivado" Version="7" Minor="72" Path="C:/Users/farre/Documents/S1/Projects/CNN/vivado/proj_zero7_s7/cnn_zero7_s7.xpr">
   <DefaultLaunch Dir="$PRUNDIR"/>
   <Configuration>
-    <Option Name="Id" Val="e9daf2e60a54499196a7fd153f10cb7c"/>
+    <Option Name="Id" Val="2526067f589445c49ab4eb6250204442"/>
     <Option Name="Part" Val="xc7s25csga225-1"/>
     <Option Name="CompiledLibDir" Val="$PCACHEDIR/compile_simlib"/>
     <Option Name="CompiledLibDirXSim" Val=""/>
@@ -145,6 +145,13 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
+      <File Path="$PPRDIR/../../rtl/ws2812b_driver.v">
+        <FileInfo>
+          <Attr Name="UsedIn" Val="synthesis"/>
+          <Attr Name="UsedIn" Val="implementation"/>
+          <Attr Name="UsedIn" Val="simulation"/>
+        </FileInfo>
+      </File>
       <File Path="$PPRDIR/../../rtl/zero7_top.v">
         <FileInfo>
           <Attr Name="UsedIn" Val="synthesis"/>
@@ -205,8 +212,10 @@
       <Config>
         <Option Name="DesignMode" Val="RTL"/>
         <Option Name="TopModule" Val="zero7_top"/>
-        <Generic Name="CLKOUT_DIV" Val="10.0"/>
-        <Generic Name="CLKS_PER_BIT" Val="868"/>
+        <Generic Name="CLK_FREQ_HZ" Val="140000000"/>
+        <Generic Name="CLKFBOUT_MULT_F" Val="56.0"/>
+        <Generic Name="CLKOUT0_DIVIDE_F" Val="8.0"/>
+        <Generic Name="CLKS_PER_BIT" Val="1215"/>
       </Config>
     </FileSet>
     <FileSet Name="constrs_1" Type="Constrs" RelSrcDir="$PSRCDIR/constrs_1" RelGenDir="$PGENDIR/constrs_1">

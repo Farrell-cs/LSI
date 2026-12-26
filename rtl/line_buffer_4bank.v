@@ -8,25 +8,25 @@ module line_buffer_4bank (
 
     input  wire        wr_even_en,
     input  wire        wr_odd_en,
-    input  wire [7:0]  wr_addr,      // {bank[1:0], word_off[5:0]}
+    input  wire [8:0]  wr_addr,      // {bank[1:0], word_off[6:0]}
     input  wire [63:0] wr_data,
 
-    input  wire [7:0]  rd_even_addr,
-    input  wire [7:0]  rd_odd_addr,
+    input  wire [8:0]  rd_even_addr,
+    input  wire [8:0]  rd_odd_addr,
     output reg  [63:0] rd_even_data,
     output reg  [63:0] rd_odd_data,
 
-    input  wire [7:0]  nz_even_addr,
-    input  wire [7:0]  nz_odd_addr,
+    input  wire [8:0]  nz_even_addr,
+    input  wire [8:0]  nz_odd_addr,
     output wire [7:0]  nz_even_mask,
     output wire [7:0]  nz_odd_mask
 );
 
-    (* ram_style = "block" *) reg [63:0] even_ram [0:255];
-    (* ram_style = "block" *) reg [63:0] odd_ram  [0:255];
+    (* ram_style = "block" *) reg [63:0] even_ram [0:511];
+    (* ram_style = "block" *) reg [63:0] odd_ram  [0:511];
 
-    (* ram_style = "distributed" *) reg [7:0] nz_even_ram [0:255];
-    (* ram_style = "distributed" *) reg [7:0] nz_odd_ram  [0:255];
+    (* ram_style = "distributed" *) reg [7:0] nz_even_ram [0:511];
+    (* ram_style = "distributed" *) reg [7:0] nz_odd_ram  [0:511];
 
     wire [7:0] wr_nz;
     genvar i;

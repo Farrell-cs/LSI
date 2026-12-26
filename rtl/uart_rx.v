@@ -20,7 +20,7 @@ module uart_rx #(
     reg [15:0] clk_cnt;
     reg [2:0]  bit_idx;
     reg [7:0]  shift_reg;
-    reg        rx_sync1, rx_sync2;
+    (* ASYNC_REG = "TRUE" *) reg rx_sync1 = 1'b1, rx_sync2 = 1'b1;
 
     always @(posedge clk) begin
         rx_sync1 <= rx_serial;

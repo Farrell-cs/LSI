@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>INT8 Early-Exit CNN · Live X-Ray FPGA Dashboard</title>
+  <title>Ezo-Guard v4 · INT8 Anytime Early-Exit CNN Dashboard</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2318202c'/%3E%3Crect x='6' y='6' width='8' height='8' fill='%230f766e'/%3E%3Crect x='18' y='6' width='8' height='8' fill='%23ea7a16'/%3E%3Crect x='6' y='18' width='8' height='8' fill='%23f6c73c'/%3E%3Crect x='18' y='18' width='8' height='8' fill='%23ffffff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -12,8 +12,8 @@
     <header class="topbar" aria-label="Connection and Telemetry Controls">
       <div class="topbar-head">
         <div class="brand">
-          <h1>INT8 Early-Exit CNN · Live X-Ray Demo</h1>
-          <p class="subtitle">30th LSI Design Contest · 4-Class Animal Accelerator (Cat / Dog / Deer / Horse)</p>
+          <h1>Ezo-Guard v4 · INT8 Anytime Early-Exit CNN</h1>
+          <p class="subtitle">30th LSI Design Contest · 4-Class Wildlife Accelerator (Cat / Dog / Deer / Horse)</p>
         </div>
         <div class="status-cluster">
           <span id="connBadge" class="badge badge-mock" role="status" aria-live="polite">MOCK MODE</span>
@@ -35,15 +35,25 @@
         </div>
 
         <div class="control-group">
-          <label class="toggle-control" for="zeroSkipToggle" title="TX 0x5A 0xD5 0x01 / 0x00">
+          <label class="toggle-control" for="zeroSkipToggle" title="0x5A 0xD5 bit[0]: Broadcast Zero-Skip">
             <input id="zeroSkipToggle" type="checkbox" checked>
             <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-            <span class="toggle-text">Zero-Skip (0x5AD5)</span>
+            <span class="toggle-text">Zero-Skip</span>
+          </label>
+          <label class="toggle-control" for="ttaToggle" title="0x5A 0xD5 bit[1]: Tier-3 H-Flip TTA">
+            <input id="ttaToggle" type="checkbox" checked>
+            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+            <span class="toggle-text">TTA H-Flip</span>
+          </label>
+          <label class="toggle-control" for="compactToggle" title="0x5A 0xD5 bit[2]: 89B Compact Silicon CAM">
+            <input id="compactToggle" type="checkbox">
+            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+            <span class="toggle-text">Compact 89B</span>
           </label>
           <label class="toggle-control" for="mockToggle">
             <input id="mockToggle" type="checkbox" checked>
             <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-            <span class="toggle-text">Offline Mock Data</span>
+            <span class="toggle-text">Offline Mock</span>
           </label>
           <button id="autoPlayBtn" type="button" class="btn btn-secondary" aria-pressed="false">Start Auto-Play</button>
           <button id="resetStatsBtn" type="button" class="btn btn-ghost">Reset Stats</button>
@@ -95,6 +105,8 @@
           <h2>Live X-Ray Spatial CAM</h2>
           <div class="badge-group">
             <span id="previewModeBadge" class="badge badge-warn" hidden>OFFLINE PREVIEW</span>
+            <span id="ttaBadge" class="badge badge-tta" hidden>TIER-3 TTA</span>
+            <span id="lowConfBadge" class="badge badge-warn" hidden>LOW CONF</span>
             <span id="activeHeadBadge" class="badge badge-neutral">HEAD --</span>
           </div>
         </div>
@@ -156,12 +168,19 @@
           </div>
 
           <div class="xray-control-block xray-grid-toggle">
-            <span class="field-label">Spatial Resolution</span>
-            <label class="toggle-control" for="rawGridToggle">
-              <input id="rawGridToggle" type="checkbox">
-              <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-              <span class="toggle-text">Raw 8×8 Grid</span>
-            </label>
+            <span class="field-label">Overlay Options</span>
+            <div class="overlay-toggles">
+              <label class="toggle-control" for="rawGridToggle">
+                <input id="rawGridToggle" type="checkbox">
+                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                <span class="toggle-text">Raw 8×8</span>
+              </label>
+              <label class="toggle-control" for="bboxToggle">
+                <input id="bboxToggle" type="checkbox" checked>
+                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                <span class="toggle-text">4B BBox</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -260,7 +279,8 @@
           <div class="panel-header">
             <h2>Clock-Cycle Speedup Counter</h2>
             <select id="clockRateSelect" class="select-input select-compact" aria-label="Target FPGA clock frequency">
-              <option value="100000000" selected>100 MHz (ZERO7 &amp; Zybo)</option>
+              <option value="140000000" selected>140 MHz (ZERO7 Phase 2)</option>
+              <option value="100000000">100 MHz (Zybo Z7-10 / v1)</option>
               <option value="80000000">80 MHz (Legacy v2)</option>
             </select>
           </div>
@@ -288,6 +308,10 @@
             </div>
           </div>
 
+          <div class="skip-strip meta-mono" id="skipTelemetryStrip">
+            Zero-Skip Saved: <strong id="skippedCyclesVal">0</strong> MAC taps · <span id="ledColorTag">N1 LED: --</span>
+          </div>
+
           <div class="ratio-block">
             <div class="margin-header">
               <span class="field-label">Fast-Exit Ratio</span>
@@ -303,10 +327,10 @@
           </div>
         </section>
 
-        <section class="panel isa-panel" aria-label="16-Entry Programmable Layer-ISA Viewer">
+        <section class="panel isa-panel" aria-label="32-Entry Residual Layer-ISA Viewer">
           <div class="panel-header">
-            <h2>16-Entry Layer-ISA (prog_mem)</h2>
-            <span id="isaActiveTag" class="meta-mono">12 Active · 4 HALT</span>
+            <h2>32-Entry Residual Layer-ISA (prog_mem)</h2>
+            <span id="isaActiveTag" class="meta-mono">17 Active · 15 HALT</span>
           </div>
           <div id="isaGrid" class="isa-grid" aria-label="Layer ISA instruction list"></div>
         </section>
@@ -316,19 +340,19 @@
     <footer class="hw-footer" aria-label="Hardware Portability Constraints">
       <div class="hw-item">
         <span class="hw-key">PL-Only Targets</span>
-        <span id="hwTargetsVal" class="hw-val">ZERO7 Spartan-7 (xc7s25csga225-1) · Zybo Z7-10 @ 100 MHz</span>
+        <span id="hwTargetsVal" class="hw-val">ZERO7 Spartan-7 (xc7s25csga225-1) @ 140 MHz</span>
       </div>
       <div class="hw-item">
         <span class="hw-key">Compute Engine</span>
-        <span id="hwDspVal" class="hw-val">32 DSP48E1 (64 MAC/cyc WP486 · 40% cap) · 6,790 LUTs</span>
+        <span id="hwDspVal" class="hw-val">32 DSP48E1 (64 MAC/cyc WP486 · 40% cap) · 9,253 LUTs · 0.391 W SAIF</span>
       </div>
       <div class="hw-item">
         <span class="hw-key">Memory Budget</span>
-        <span id="hwBramVal" class="hw-val">22 / 45 BRAM36 (48.9% S7-25) · 47.25 KB Weights</span>
+        <span id="hwBramVal" class="hw-val">42.5 / 45 BRAM36 (94.4% S7-25) · 115.28 KB Weights · 4 KB fm_skip</span>
       </div>
       <div class="hw-item">
         <span class="hw-key">Control Protocol</span>
-        <span id="hwUartVal" class="hw-val">SPI0 20M / UART 115.2k · 0x5AA5/B5/C5/D5 · RX 2,065B</span>
+        <span id="hwUartVal" class="hw-val">SPI0 20M / UART 115.2k · 0x5AA5/B5/C5/D5 · RX 4,121B / 89B</span>
       </div>
     </footer>
   </div>

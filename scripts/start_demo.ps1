@@ -75,7 +75,7 @@ Write-Host ""
 Write-Host "Starting local HTTP server for WebSerial X-Ray Dashboard..." -ForegroundColor Cyan
 Write-Host "  URL        : $DashUrl" -ForegroundColor White
 Write-Host "  Board UART : Pmod JE Pin 2 (W16, FPGA TX -> Adapter RX) / Pin 3 (J15, FPGA RX <- Adapter TX) / GND" -ForegroundColor White
-Write-Host "  Baud       : 115,200 bps 8N1 (125 MHz Zybo Z7-10)" -ForegroundColor White
+Write-Host "  Baud       : 115,200 bps 8N1 (100 MHz Zybo Z7-10)" -ForegroundColor White
 Write-Host "  Press Ctrl+C to stop the server." -ForegroundColor DarkGray
 Write-Host ""
 

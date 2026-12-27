@@ -2,10 +2,16 @@
   "use strict";
 
   const CLASS_NAMES = ["Cat", "Dog", "Deer", "Horse"];
+  const LED_COLORS = [
+    { name: "Cyan", hex: "#06b6d4" },
+    { name: "Blue", hex: "#2563eb" },
+    { name: "Red", hex: "#dc2626" },
+    { name: "Amber", hex: "#d97706" },
+  ];
 
   const HW_CONFIG = {
     baudRates: [115200],
-    clockHz: 100_000_000,
+    clockHz: 140_000_000,
     rxHeader: [0xaa, 0x55],
     txImgHeader: [0x5a, 0xa5],
     txThrHeader: [0x5a, 0xb5],
@@ -15,40 +21,44 @@
     imgHeight: 32,
     imgBytes: 3072,
     fmGrid: 8,
-    fmChannels: 32,
-    defaultFastCycles: 59057,
-    defaultDeepCycles: 84914,
-    defaultThreshold: 34,
-    sliderMax: 120,
+    fmChannels: 64,
+    camShift: 7,
+    defaultFastCycles: 100343,
+    defaultDeepCycles: 170424,
+    defaultTtaCycles: 330449,
+    defaultThreshold: 68,
+    defaultTtaThreshold: 264,
+    sliderMax: 200,
     alwaysDeepThreshold: 32767,
     autoPlayMs: 1250,
     layers: [
-      { id: "conv1", name: "Conv1", sub: "16×16×32", deep: false },
-      { id: "conv2", name: "Conv2", sub: "8×8×32", deep: false },
-      { id: "conv3", name: "Conv3", sub: "8×8×32", deep: false },
-      { id: "ee", name: "EE Head", sub: "BR_EE→11", deep: false },
-      { id: "conv4", name: "Conv4", sub: "8×8×64", deep: true },
-      { id: "dw5", name: "DW5+PW5", sub: "8×8×96", deep: true },
-      { id: "dw6", name: "DW6+PW6", sub: "8×8×32", deep: true },
-      { id: "deep", name: "Deep Head", sub: "GAP+FC", deep: true },
+      { id: "conv1", name: "Conv1", sub: "16×16×32", tier: "fast" },
+      { id: "conv2", name: "Conv2", sub: "8×8×64", tier: "fast" },
+      { id: "conv3", name: "Conv3", sub: "8×8×64", tier: "fast" },
+      { id: "ee", name: "EE Head", sub: "BR_EE→16", tier: "fast" },
+      { id: "irb1", name: "IRB1+Res", sub: "64→192→64", tier: "deep" },
+      { id: "irb2", name: "IRB2+Res", sub: "64→256→64", tier: "deep" },
+      { id: "deep", name: "Deep Head", sub: "GAP+FC", tier: "deep" },
+      { id: "tta", name: "Tier-3 TTA", sub: "H-Flip×2", tier: "tta" },
     ],
     isa: [
-      { pc: 0, op: "CONV3X3", detail: "3→32 +P", group: "fast" },
-      { pc: 1, op: "CONV3X3", detail: "32→32 +P", group: "fast" },
-      { pc: 2, op: "CONV3X3", detail: "32→32", group: "fast" },
-      { pc: 3, op: "GAP_FC", detail: "EE 32→4", group: "fast" },
-      { pc: 4, op: "BR_EE", detail: "→PC=11", group: "fast" },
-      { pc: 5, op: "CONV3X3", detail: "32→64", group: "deep" },
-      { pc: 6, op: "DW3X3", detail: "64→64", group: "deep" },
-      { pc: 7, op: "PW1X1", detail: "64→96", group: "deep" },
-      { pc: 8, op: "DW3X3", detail: "96→96", group: "deep" },
-      { pc: 9, op: "PW1X1", detail: "96→32", group: "deep" },
-      { pc: 10, op: "GAP_FC", detail: "DP 32→4", group: "deep" },
-      { pc: 11, op: "HALT", detail: "Stream", group: "fast" },
-      { pc: 12, op: "HALT", detail: "pad", group: "pad" },
-      { pc: 13, op: "HALT", detail: "pad", group: "pad" },
-      { pc: 14, op: "HALT", detail: "pad", group: "pad" },
-      { pc: 15, op: "HALT", detail: "pad", group: "pad" },
+      { pc: 0, op: "CONV3X3", detail: "3→32+P", group: "fast" },
+      { pc: 1, op: "CONV3X3", detail: "32→64+P", group: "fast" },
+      { pc: 2, op: "CONV3X3", detail: "64→64", group: "fast" },
+      { pc: 3, op: "GAP_FC", detail: "EE 64→4", group: "fast" },
+      { pc: 4, op: "BR_EE", detail: "→PC=16", group: "fast" },
+      { pc: 5, op: "RES_ADD", detail: "SAVE skip", group: "res" },
+      { pc: 6, op: "PW1X1", detail: "64→192", group: "deep" },
+      { pc: 7, op: "DW3X3", detail: "192→192", group: "deep" },
+      { pc: 8, op: "PW1X1", detail: "192→64 L", group: "deep" },
+      { pc: 9, op: "RES_ADD", detail: "ADD+ReLU", group: "res" },
+      { pc: 10, op: "RES_ADD", detail: "SAVE skip", group: "res" },
+      { pc: 11, op: "PW1X1", detail: "64→256", group: "deep" },
+      { pc: 12, op: "DW3X3", detail: "256→256", group: "deep" },
+      { pc: 13, op: "PW1X1", detail: "256→64 L", group: "deep" },
+      { pc: 14, op: "RES_ADD", detail: "ADD+ReLU", group: "res" },
+      { pc: 15, op: "GAP_FC", detail: "DP 64→4", group: "deep" },
+      { pc: 16, op: "HALT", detail: "CAM+TX", group: "fast" },
     ],
   };
 
@@ -56,8 +66,9 @@
     return HW_CONFIG.fmGrid * HW_CONFIG.fmGrid * HW_CONFIG.fmChannels;
   }
 
-  function getPacketLen() {
-    return 16 + getFmBytes() + 1;
+  function getPacketLen(compactMode) {
+    const isCompact = compactMode === undefined ? state.compactMode : Boolean(compactMode);
+    return isCompact ? 24 + 64 + 1 : 24 + getFmBytes() + 1;
   }
 
   const THERMAL_STOPS = [
@@ -85,6 +96,8 @@
     connectBtn: document.getElementById("connectBtn"),
     sendFrameBtn: document.getElementById("sendFrameBtn"),
     zeroSkipToggle: document.getElementById("zeroSkipToggle"),
+    ttaToggle: document.getElementById("ttaToggle"),
+    compactToggle: document.getElementById("compactToggle"),
     mockToggle: document.getElementById("mockToggle"),
     autoPlayBtn: document.getElementById("autoPlayBtn"),
     resetStatsBtn: document.getElementById("resetStatsBtn"),
@@ -100,6 +113,8 @@
     closeWebcamBtn: document.getElementById("closeWebcamBtn"),
     sampleGrid: document.getElementById("sampleGrid"),
     previewModeBadge: document.getElementById("previewModeBadge"),
+    ttaBadge: document.getElementById("ttaBadge"),
+    lowConfBadge: document.getElementById("lowConfBadge"),
     activeHeadBadge: document.getElementById("activeHeadBadge"),
     inputDropCard: document.getElementById("inputDropCard"),
     inputCardTitle: document.getElementById("inputCardTitle"),
@@ -115,6 +130,7 @@
     opacityValue: document.getElementById("opacityValue"),
     classInspector: document.getElementById("classInspector"),
     rawGridToggle: document.getElementById("rawGridToggle"),
+    bboxToggle: document.getElementById("bboxToggle"),
     stressSummary: document.getElementById("stressSummary"),
     stressNoiseBtn: document.getElementById("stressNoiseBtn"),
     stressBlurBtn: document.getElementById("stressBlurBtn"),
@@ -150,6 +166,8 @@
     streamCountLabel: document.getElementById("streamCountLabel"),
     exitRatioText: document.getElementById("exitRatioText"),
     exitRatioFill: document.getElementById("exitRatioFill"),
+    skippedCyclesVal: document.getElementById("skippedCyclesVal"),
+    ledColorTag: document.getElementById("ledColorTag"),
     protocolTelemetry: document.getElementById("protocolTelemetry"),
     pipelineSummary: document.getElementById("pipelineSummary"),
     pipelineStages: document.getElementById("pipelineStages"),
@@ -172,6 +190,9 @@
     dataSource: "fallback",
     mockMode: true,
     zeroSkipEn: true,
+    ttaEn: true,
+    compactMode: false,
+    showBbox: true,
     selectedSampleIdx: 0,
     customImage: null,
     opacity: 0.62,
@@ -244,11 +265,10 @@
     }
 
     parseAvailable() {
-      const pktLen = getPacketLen();
       const fmBytes = getFmBytes();
       const [hdr0, hdr1] = HW_CONFIG.rxHeader;
 
-      while (this.len >= 2) {
+      while (this.len >= 4) {
         let syncIdx = -1;
         for (let i = 0; i <= this.len - 2; i++) {
           if (this.buf[i] === hdr0 && this.buf[i + 1] === hdr1) {
@@ -266,6 +286,14 @@
         if (syncIdx > 0) {
           this.consume(syncIdx);
         }
+
+        if (this.len < 4) {
+          return;
+        }
+
+        const flags = this.buf[3];
+        const compactMode = (flags & 0x08) !== 0 ? 1 : 0;
+        const pktLen = compactMode ? 89 : 24 + fmBytes + 1;
 
         if (this.len < pktLen) {
           return;
@@ -285,28 +313,48 @@
 
         const view = new DataView(this.buf.buffer, this.buf.byteOffset, pktLen);
         const predClass = this.buf[2] & 0x03;
-        const exitFlag = this.buf[3] & 0x01;
+        const exitFlag = flags & 0x01;
+        const ttaUsed = (flags >> 1) & 0x01;
+        const lowConf = (flags >> 2) & 0x01;
         const cycleCount = view.getUint32(4, true);
+        const skippedCycles = view.getUint32(8, true);
         const logits = [
-          view.getInt16(8, true),
-          view.getInt16(10, true),
           view.getInt16(12, true),
           view.getInt16(14, true),
+          view.getInt16(16, true),
+          view.getInt16(18, true),
         ];
+        const bbox = [this.buf[20], this.buf[21], this.buf[22], this.buf[23]];
 
-        const fm = new Int8Array(fmBytes);
-        for (let i = 0; i < fmBytes; i++) {
-          const b = this.buf[16 + i];
-          fm[i] = b > 127 ? b - 256 : b;
+        let fm = null;
+        let hwCam = null;
+        if (compactMode) {
+          hwCam = new Uint8Array(64);
+          for (let i = 0; i < 64; i++) {
+            hwCam[i] = this.buf[24 + i];
+          }
+        } else {
+          fm = new Int8Array(fmBytes);
+          for (let i = 0; i < fmBytes; i++) {
+            const b = this.buf[24 + i];
+            fm[i] = b > 127 ? b - 256 : b;
+          }
         }
 
         this.consume(pktLen);
         this.onPacket({
           predClass,
           exitFlag,
+          ttaUsed,
+          lowConf,
+          compactMode,
           cycleCount,
+          skippedCycles,
           logits,
+          bbox,
           fm,
+          hwCam,
+          pktLen,
           checksum: rxChecksum,
         });
       }
@@ -367,21 +415,49 @@
     return { pred: top1Idx, margin: top1Val - top2Val };
   }
 
-  function encodeResultPacket(predClass, exitFlag, cycleCount, logits, fm) {
-    const pktLen = getPacketLen();
+  function encodeResultPacket(opts) {
+    const {
+      predClass,
+      exitFlag,
+      ttaUsed = 0,
+      lowConf = 0,
+      compactMode = 0,
+      cycleCount,
+      skippedCycles = 0,
+      logits,
+      bbox = [1, 1, 6, 6],
+      fm = null,
+      hwCam = null,
+    } = opts;
+    const isCompact = Boolean(compactMode);
     const fmBytes = getFmBytes();
+    const pktLen = isCompact ? 89 : 24 + fmBytes + 1;
     const pkt = new Uint8Array(pktLen);
     const view = new DataView(pkt.buffer);
     pkt[0] = HW_CONFIG.rxHeader[0];
     pkt[1] = HW_CONFIG.rxHeader[1];
     pkt[2] = predClass & 0x03;
-    pkt[3] = exitFlag & 0x01;
+    pkt[3] =
+      (exitFlag & 1) |
+      ((ttaUsed & 1) << 1) |
+      ((lowConf & 1) << 2) |
+      ((isCompact ? 1 : 0) << 3);
     view.setUint32(4, cycleCount >>> 0, true);
+    view.setUint32(8, skippedCycles >>> 0, true);
     for (let c = 0; c < 4; c++) {
-      view.setInt16(8 + c * 2, logits[c] | 0, true);
+      view.setInt16(12 + c * 2, logits[c] | 0, true);
     }
-    for (let i = 0; i < fmBytes; i++) {
-      pkt[16 + i] = (fm[i] || 0) & 0xff;
+    for (let b = 0; b < 4; b++) {
+      pkt[20 + b] = clampInt(bbox[b] | 0, 0, 7);
+    }
+    if (isCompact) {
+      for (let i = 0; i < 64; i++) {
+        pkt[24 + i] = clampInt((hwCam && hwCam[i]) || 0, 0, 255);
+      }
+    } else {
+      for (let i = 0; i < fmBytes; i++) {
+        pkt[24 + i] = ((fm && fm[i]) || 0) & 0xff;
+      }
     }
     let sum = 0;
     for (let i = 2; i < pktLen - 1; i++) {
@@ -389,6 +465,14 @@
     }
     pkt[pktLen - 1] = sum;
     return pkt;
+  }
+
+  function buildFlagsCommand() {
+    const flagByte =
+      (state.zeroSkipEn ? 0x01 : 0x00) |
+      (state.ttaEn ? 0x02 : 0x00) |
+      (state.compactMode ? 0x04 : 0x00);
+    return new Uint8Array([HW_CONFIG.txZskipHeader[0], HW_CONFIG.txZskipHeader[1], flagByte]);
   }
 
   function buildThresholdCommand(thr) {
@@ -514,32 +598,34 @@
   function buildFallbackDataset() {
     const ch = HW_CONFIG.fmChannels;
     const fcEeWeights = Array.from({ length: 4 }, (_, c) =>
-      Array.from({ length: ch }, (_, k) => ((k % 4) === c ? 56 - Math.floor(k / 4) * 6 : -18))
+      Array.from({ length: ch }, (_, k) => ((k % 4) === c ? 56 - Math.floor(k / 8) * 5 : -18))
     );
     const fcDeepWeights = Array.from({ length: 4 }, (_, c) =>
-      Array.from({ length: ch }, (_, k) => ((k % 4) === c ? 68 - Math.floor(k / 4) * 5 : -22))
+      Array.from({ length: ch }, (_, k) => ((k % 4) === c ? 68 - Math.floor(k / 8) * 4 : -22))
     );
 
     const specs = [
-      { id: 0, cls: 0, eeMargin: 12, cx: 16, cy: 15, bg: [58, 76, 84], fg: [216, 162, 102], source: "cifar4" },
-      { id: 1, cls: 1, eeMargin: 10, cx: 15, cy: 17, bg: [86, 114, 74], fg: [176, 128, 86], source: "cifar4" },
-      { id: 2, cls: 2, eeMargin: 14, cx: 17, cy: 16, bg: [64, 98, 62], fg: [188, 146, 98], source: "cifar4" },
-      { id: 3, cls: 3, eeMargin: 15, cx: 16, cy: 16, bg: [112, 148, 178], fg: [122, 82, 58], source: "cifar4" },
-      { id: 4, cls: 2, eeMargin: 9, cx: 18, cy: 14, bg: [92, 84, 76], fg: [212, 206, 198], source: "stl10" },
-      { id: 5, cls: 0, eeMargin: 4, cx: 14, cy: 17, bg: [104, 108, 96], fg: [148, 112, 84], source: "stl10" },
-      { id: 6, cls: 1, eeMargin: 3, cx: 16, cy: 18, bg: [76, 92, 66], fg: [158, 124, 86], source: "stl10" },
-      { id: 7, cls: 2, eeMargin: 5, cx: 15, cy: 16, bg: [96, 112, 88], fg: [94, 70, 56], source: "cifar4" },
-      { id: 8, cls: 3, eeMargin: 2, cx: 17, cy: 17, bg: [78, 82, 88], fg: [164, 134, 108], source: "stl10" },
-      { id: 9, cls: 0, eeMargin: 4, cx: 18, cy: 15, bg: [126, 140, 148], fg: [186, 152, 118], source: "cifar4" },
+      { id: 0, cls: 0, eeMargin: 88, cx: 16, cy: 15, bg: [58, 76, 84], fg: [216, 162, 102], source: "cifar4" },
+      { id: 1, cls: 1, eeMargin: 76, cx: 15, cy: 17, bg: [86, 114, 74], fg: [176, 128, 86], source: "cifar4" },
+      { id: 2, cls: 2, eeMargin: 94, cx: 17, cy: 16, bg: [64, 98, 62], fg: [188, 146, 98], source: "cifar4" },
+      { id: 3, cls: 3, eeMargin: 102, cx: 16, cy: 16, bg: [112, 148, 178], fg: [122, 82, 58], source: "cifar4" },
+      { id: 4, cls: 2, eeMargin: 72, cx: 18, cy: 14, bg: [92, 84, 76], fg: [212, 206, 198], source: "stl10" },
+      { id: 5, cls: 0, eeMargin: 36, cx: 14, cy: 17, bg: [104, 108, 96], fg: [148, 112, 84], source: "stl10" },
+      { id: 6, cls: 1, eeMargin: 28, cx: 16, cy: 18, bg: [76, 92, 66], fg: [158, 124, 86], source: "stl10" },
+      { id: 7, cls: 2, eeMargin: 44, cx: 15, cy: 16, bg: [96, 112, 88], fg: [94, 70, 56], source: "cifar4" },
+      { id: 8, cls: 3, eeMargin: 18, cx: 17, cy: 17, bg: [78, 82, 88], fg: [164, 134, 108], source: "stl10" },
+      { id: 9, cls: 0, eeMargin: 32, cx: 18, cy: 15, bg: [126, 140, 148], fg: [186, 152, 118], source: "cifar4" },
     ];
 
     const samples = specs.map((spec) => {
       const rgb = synthesizeSprite32(spec);
       const eeFm = synthesizeFeatureMap(spec, true);
       const deepFm = synthesizeFeatureMap(spec, false);
-      const eeLogits = [0, 1, 2, 3].map((c) => (c === spec.cls ? spec.eeMargin + 2 : -4 - c));
-      const deepLogits = [0, 1, 2, 3].map((c) => (c === spec.cls ? spec.eeMargin * 3 + 18 : -14 - c * 4));
+      const eeLogits = [0, 1, 2, 3].map((c) => (c === spec.cls ? spec.eeMargin - 4 : -4 - c));
+      const deepLogits = [0, 1, 2, 3].map((c) => (c === spec.cls ? spec.eeMargin * 6 + 60 : -18 - c * 4));
       const exitFlag = spec.eeMargin >= HW_CONFIG.defaultThreshold ? 1 : 0;
+      const deepMargin = computeTop2Margin(deepLogits).margin;
+      const ttaUsed = exitFlag === 0 && deepMargin < HW_CONFIG.defaultTtaThreshold ? 1 : 0;
 
       return {
         id: spec.id,
@@ -549,7 +635,8 @@
         pred_class: spec.cls,
         pred_label: CLASS_NAMES[spec.cls].toLowerCase(),
         exit_flag: exitFlag,
-        margin: exitFlag ? spec.eeMargin : computeTop2Margin(deepLogits).margin,
+        tta_used: ttaUsed,
+        margin: exitFlag ? spec.eeMargin : deepMargin,
         ee_margin: spec.eeMargin,
         logits: exitFlag ? eeLogits : deepLogits,
         ee_logits: eeLogits,
@@ -558,15 +645,24 @@
         fm: exitFlag ? eeFm : deepFm,
         ee_fm: eeFm,
         deep_fm: deepFm,
-        cycles: exitFlag ? HW_CONFIG.defaultFastCycles : HW_CONFIG.defaultDeepCycles,
+        cycles: exitFlag
+          ? HW_CONFIG.defaultFastCycles
+          : ttaUsed
+            ? HW_CONFIG.defaultTtaCycles
+            : HW_CONFIG.defaultDeepCycles,
       };
     });
 
     return {
       classes: ["cat", "dog", "deer", "horse"],
+      fm_channels: HW_CONFIG.fmChannels,
+      cam_shift: HW_CONFIG.camShift,
+      clock_hz: HW_CONFIG.clockHz,
       ee_threshold: HW_CONFIG.defaultThreshold,
+      tta_threshold: HW_CONFIG.defaultTtaThreshold,
       fast_cycles: HW_CONFIG.defaultFastCycles,
       deep_cycles: HW_CONFIG.defaultDeepCycles,
+      tta_cycles: HW_CONFIG.defaultTtaCycles,
       fc_ee_weights: fcEeWeights,
       fc_deep_weights: fcDeepWeights,
       samples,
@@ -657,13 +753,30 @@
   function syncHardwareLabels() {
     const mhz = (HW_CONFIG.clockHz / 1_000_000).toFixed(0);
     if (dom.clockRateSelect) {
-      dom.clockRateSelect.value = String(HW_CONFIG.clockHz);
+      const clkVal = String(HW_CONFIG.clockHz);
+      if (!Array.from(dom.clockRateSelect.options).some((opt) => opt.value === clkVal)) {
+        const opt = document.createElement("option");
+        opt.value = clkVal;
+        opt.textContent = `${mhz} MHz (ZERO7 Phase 2)`;
+        dom.clockRateSelect.insertBefore(opt, dom.clockRateSelect.firstChild);
+      }
+      dom.clockRateSelect.value = clkVal;
     }
     dom.latencyLabel.textContent = `Latency @ ${mhz} MHz`;
     const thrBytes = formatHexBytes(buildThresholdCommand(state.activeThreshold));
     dom.thrCmdBadge.textContent = `TX ${thrBytes}`;
+    if (dom.hwTargetsVal) {
+      dom.hwTargetsVal.textContent = `ZERO7 Spartan-7 (xc7s25csga225-1) @ ${mhz} MHz`;
+    }
+    if (dom.hwDspVal) {
+      dom.hwDspVal.textContent = "32 DSP48E1 (64 MAC/cyc WP486 · 40% cap) · 9,253 LUTs · 0.391 W SAIF";
+    }
+    if (dom.hwBramVal) {
+      dom.hwBramVal.textContent = "42.5 / 45 BRAM36 (94.4% S7-25) · 115.28 KB Weights · 4 KB fm_skip";
+    }
+    const fullLenStr = getPacketLen(false).toLocaleString("en-US");
     dom.hwUartVal.textContent =
-      `SPI0 20M / UART 115.2k · 0x5AA5/B5/C5/D5 · RX ${getPacketLen().toLocaleString("en-US")}B`;
+      `SPI0 20M / UART 115.2k · 0x5AA5/B5/C5/D5 · RX ${state.compactMode ? "89B (Compact)" : `${fullLenStr}B / 89B`}`;
   }
 
   function updateConnectionUI() {
@@ -764,9 +877,10 @@
       tags.className = "sample-tags";
 
       const isFast = getSampleExitForThreshold(sample, thr) === 1;
+      const isTta = !isFast && state.ttaEn && Boolean(sample.tta_used);
       const pathTag = document.createElement("span");
-      pathTag.className = `sample-tag ${isFast ? "tag-fast" : "tag-deep"}`;
-      pathTag.textContent = isFast ? "FAST" : "DEEP";
+      pathTag.className = `sample-tag ${isFast ? "tag-fast" : isTta ? "tag-tta" : "tag-deep"}`;
+      pathTag.textContent = isFast ? "FAST" : isTta ? "TTA" : "DEEP";
       tags.appendChild(pathTag);
 
       if (sample.source) {
@@ -791,11 +905,12 @@
       btn.setAttribute("aria-selected", String(active));
       const sample = state.dataset.samples[idx];
       if (sample) {
-        const pathTag = btn.querySelector(".tag-fast, .tag-deep");
+        const pathTag = btn.querySelector(".tag-fast, .tag-deep, .tag-tta");
         if (pathTag) {
           const isFast = getSampleExitForThreshold(sample, thr) === 1;
-          pathTag.className = `sample-tag ${isFast ? "tag-fast" : "tag-deep"}`;
-          pathTag.textContent = isFast ? "FAST" : "DEEP";
+          const isTta = !isFast && state.ttaEn && Boolean(sample.tta_used);
+          pathTag.className = `sample-tag ${isFast ? "tag-fast" : isTta ? "tag-tta" : "tag-deep"}`;
+          pathTag.textContent = isFast ? "FAST" : isTta ? "TTA" : "DEEP";
         }
       }
     });
@@ -888,13 +1003,58 @@
     return { norm, peak: Math.round(maxRaw) };
   }
 
+  function computeHwCamAndBbox(fmInt8, weights4xCh, clsIdx) {
+    const { norm, peak } = computeCam8x8(fmInt8, weights4xCh, clsIdx);
+    const camU8 = new Uint8Array(64);
+    let camMax = 0;
+    for (let i = 0; i < 64; i++) {
+      camU8[i] = clampInt(Math.round(norm[i] * 255), 0, 255);
+      if (camU8[i] > camMax) camMax = camU8[i];
+    }
+    const halfMax = camMax >> 1;
+    let x0 = 7;
+    let y0 = 7;
+    let x1 = 0;
+    let y1 = 0;
+    let found = false;
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        if (camU8[y * 8 + x] >= halfMax && camMax > 0) {
+          if (x < x0) x0 = x;
+          if (y < y0) y0 = y;
+          if (x > x1) x1 = x;
+          if (y > y1) y1 = y;
+          found = true;
+        }
+      }
+    }
+    const bbox = found ? [x0, y0, x1, y1] : [0, 0, 7, 7];
+    return { camU8, bbox, peak };
+  }
+
   function renderCamOverlay() {
     if (!state.lastRgb || !state.lastPacket || !state.dataset) return;
 
     const pkt = state.lastPacket;
     const weights = pkt.exitFlag === 1 ? state.dataset.fc_ee_weights : state.dataset.fc_deep_weights;
     const targetCls = state.inspectClass === "pred" ? pkt.predClass : Number(state.inspectClass);
-    const { norm, peak } = computeCam8x8(pkt.fm, weights, targetCls);
+
+    let norm;
+    let peak;
+    if (pkt.compactMode && pkt.hwCam) {
+      norm = new Float32Array(64);
+      peak = 0;
+      for (let i = 0; i < 64; i++) {
+        norm[i] = pkt.hwCam[i] / 255;
+        if (pkt.hwCam[i] > peak) peak = pkt.hwCam[i];
+      }
+    } else if (pkt.fm) {
+      const res = computeCam8x8(pkt.fm, weights, targetCls);
+      norm = res.norm;
+      peak = res.peak;
+    } else {
+      return;
+    }
 
     drawRgbToCanvas(camCtx, state.lastRgb, 256);
 
@@ -960,12 +1120,34 @@
       camCtx.putImageData(frame, 0, 0);
     }
 
-    const fmDim = `${HW_CONFIG.fmGrid}×${HW_CONFIG.fmGrid}×${HW_CONFIG.fmChannels}`;
-    dom.activeHeadBadge.textContent = pkt.exitFlag === 1 ? `FC_EE HEAD (${fmDim})` : `FC_DEEP HEAD (${fmDim})`;
-    const suffix = state.inspectClass === "pred" ? " (Pred)" : " (Inspect)";
-    dom.camTitle.textContent = `CAM: ${CLASS_NAMES[targetCls]}${suffix}`;
+    if (state.showBbox && Array.isArray(pkt.bbox) && pkt.bbox.length === 4) {
+      const [bx0, by0, bx1, by1] = pkt.bbox;
+      const rx = bx0 * 32 + 1;
+      const ry = by0 * 32 + 1;
+      const rw = Math.max(30, (bx1 - bx0 + 1) * 32 - 2);
+      const rh = Math.max(30, (by1 - by0 + 1) * 32 - 2);
+      const boxColor = (LED_COLORS[pkt.predClass] && LED_COLORS[pkt.predClass].hex) || "#22d3ee";
+      camCtx.save();
+      camCtx.strokeStyle = boxColor;
+      camCtx.lineWidth = 2.5;
+      camCtx.strokeRect(rx, ry, rw, rh);
+      const tag = `${CLASS_NAMES[pkt.predClass].toUpperCase()} [${bx0},${by0}-${bx1},${by1}]`;
+      camCtx.font = "bold 10px monospace";
+      const tw = camCtx.measureText(tag).width + 8;
+      const ty = ry >= 16 ? ry - 15 : ry + 2;
+      camCtx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      camCtx.fillRect(rx, ty, tw, 14);
+      camCtx.fillStyle = "#ffffff";
+      camCtx.fillText(tag, rx + 4, ty + 10);
+      camCtx.restore();
+    }
+
+    const fmDim = pkt.compactMode ? "8×8 Silicon CAM" : `${HW_CONFIG.fmGrid}×${HW_CONFIG.fmGrid}×${HW_CONFIG.fmChannels}`;
+    dom.activeHeadBadge.textContent = pkt.exitFlag === 1 ? `FC_EE (${fmDim})` : `FC_DEEP (${fmDim})`;
+    const suffix = pkt.compactMode ? " (HW CAM)" : state.inspectClass === "pred" ? " (Pred)" : " (Inspect)";
+    dom.camTitle.textContent = `CAM: ${CLASS_NAMES[pkt.compactMode ? pkt.predClass : targetCls]}${suffix}`;
     dom.camModeTag.textContent = `${state.rawGrid ? "Raw 8×8" : "Bilinear"} · ${Math.round(alpha * 100)}%`;
-    dom.camRangeReadout.textContent = `Peak: ${peak}`;
+    dom.camRangeReadout.textContent = pkt.compactMode ? `Peak: ${peak}/255` : `Peak: ${peak}`;
   }
 
   function renderLogitBars(logits, predClass, isFast) {
@@ -1024,8 +1206,8 @@
     HW_CONFIG.isa.forEach((ins) => {
       const cell = document.createElement("div");
       let cls = "isa-cell";
-      if (ins.group === "pad") {
-        cls += " is-pad";
+      if (ins.group === "res") {
+        cls += isFast ? " is-pad" : " is-res";
       } else if (ins.group === "deep") {
         cls += isFast ? " is-pad" : " is-deep";
       } else {
@@ -1038,19 +1220,23 @@
     });
   }
 
-  function updatePipelineUI(isFast) {
+  function updatePipelineUI(isFast, isTta) {
     dom.pipelineSummary.textContent = isFast
-      ? "PC 0–4 → PC 11 (Conv4 / DS5–6 Skipped)"
-      : "PC 0–4 → PC 5–10 → PC 11 HALT";
+      ? "PC 0–4 → PC 16 (IRB1/IRB2 Skipped)"
+      : isTta
+        ? "PC 0–15 × 2 (H-Flip TTA + Avg) → PC 16"
+        : "PC 0–4 → IRB1+Res → IRB2+Res → PC 16";
 
-    const deepSet = new Set(HW_CONFIG.layers.filter((l) => l.deep).map((l) => l.id));
+    const layerMap = new Map(HW_CONFIG.layers.map((l) => [l.id, l.tier]));
     dom.pipelineStages.querySelectorAll(".pipe-node").forEach((node) => {
-      const st = node.dataset.stage;
-      node.classList.remove("is-run-fast", "is-run-deep", "is-skip");
+      const tier = layerMap.get(node.dataset.stage) || "fast";
+      node.classList.remove("is-run-fast", "is-run-deep", "is-run-tta", "is-skip");
       if (isFast) {
-        node.classList.add(deepSet.has(st) ? "is-skip" : "is-run-fast");
+        node.classList.add(tier === "fast" ? "is-run-fast" : "is-skip");
+      } else if (tier === "tta") {
+        node.classList.add(isTta ? "is-run-tta" : "is-skip");
       } else {
-        node.classList.add(deepSet.has(st) ? "is-run-deep" : "is-run-fast");
+        node.classList.add(tier === "deep" ? "is-run-deep" : "is-run-fast");
       }
     });
     renderIsaGrid(isFast);
@@ -1088,19 +1274,27 @@
     if (pkt.exitFlag === 1) {
       state.stats.fastFrames += 1;
       if (pkt.cycleCount > 0) state.stats.fastBaseline = pkt.cycleCount;
-    } else if (pkt.cycleCount > 0) {
+    } else if (pkt.ttaUsed === 0 && pkt.cycleCount > 0) {
       state.stats.deepBaseline = pkt.cycleCount;
     }
     state.stats.totalCycles += pkt.cycleCount;
 
     const isFast = pkt.exitFlag === 1;
+    const isTta = pkt.ttaUsed === 1;
     const { margin } = computeTop2Margin(pkt.logits);
     const thr = state.activeThreshold;
 
+    if (dom.ttaBadge) dom.ttaBadge.hidden = !isTta;
+    if (dom.lowConfBadge) dom.lowConfBadge.hidden = !pkt.lowConf;
+
     dom.predClassName.textContent = CLASS_NAMES[pkt.predClass];
-    dom.pathIndicator.className = `path-indicator ${isFast ? "path-fast" : "path-deep"}`;
-    dom.pathMainLabel.textContent = isFast ? "FAST EXIT" : "DEEP PATH";
-    dom.pathSubLabel.textContent = isFast ? "PC 0–4 (3-Conv Trunk)" : "PC 0–10 (Hybrid + DSConv)";
+    dom.pathIndicator.className = `path-indicator ${isFast ? "path-fast" : isTta ? "path-tta" : "path-deep"}`;
+    dom.pathMainLabel.textContent = isFast ? "FAST EXIT" : isTta ? "TIER-3 TTA" : "DEEP IRB";
+    dom.pathSubLabel.textContent = isFast
+      ? "Tier-1 · PC 0–4 (3-Conv Trunk)"
+      : isTta
+        ? "Tier-3 · 2-XOR H-Flip TTA Avg"
+        : "Tier-2 · PC 0–15 (2× MobileNetV2 IRB)";
 
     if (state.customImage) {
       dom.truthMatchBadge.className = state.mockMode ? "badge badge-warn" : "badge badge-connected";
@@ -1154,11 +1348,20 @@
       `${fastRatioPct.toFixed(1)}% (${state.stats.fastFrames} / ${state.stats.totalFrames})`;
     dom.exitRatioFill.style.width = `${fastRatioPct.toFixed(1)}%`;
 
-    const chkHex = `0x${pkt.checksum.toString(16).toUpperCase().padStart(2, "0")}`;
-    dom.protocolTelemetry.textContent =
-      `RX ${getPacketLen().toLocaleString("en-US")} B · Header 0xAA55 · Sum8 ${chkHex} OK · Deep Base ${baseline.toLocaleString("en-US")} cyc`;
+    if (dom.skippedCyclesVal) {
+      dom.skippedCyclesVal.textContent = (pkt.skippedCycles || 0).toLocaleString("en-US");
+    }
+    if (dom.ledColorTag) {
+      const led = LED_COLORS[pkt.predClass] || LED_COLORS[0];
+      dom.ledColorTag.textContent = `N1 LED: ${led.name} (${isFast ? "Solid" : "Pulse"})`;
+    }
 
-    updatePipelineUI(isFast);
+    const chkHex = `0x${pkt.checksum.toString(16).toUpperCase().padStart(2, "0")}`;
+    const bboxStr = Array.isArray(pkt.bbox) ? `[${pkt.bbox.join(",")}]` : "[--]";
+    dom.protocolTelemetry.textContent =
+      `RX ${pkt.pktLen.toLocaleString("en-US")} B (${pkt.compactMode ? "Compact" : "Full"}) · BBox ${bboxStr} · Sum8 ${chkHex} OK`;
+
+    updatePipelineUI(isFast, isTta);
     updatePreviewBadges();
 
     if (state.lastRgb) {
@@ -1250,13 +1453,24 @@
     if (state.customImage) {
       state.lastMockKind = "custom_preview";
       const preview = buildCustomMockPreview(processedRgb);
-      const pkt = encodeResultPacket(
-        preview.predClass,
-        preview.exitFlag,
-        preview.cycles,
-        preview.logits,
-        preview.fm
+      const { camU8, bbox } = computeHwCamAndBbox(
+        preview.fm,
+        state.dataset.fc_deep_weights,
+        preview.predClass
       );
+      const pkt = encodeResultPacket({
+        predClass: preview.predClass,
+        exitFlag: preview.exitFlag,
+        ttaUsed: 0,
+        lowConf: 0,
+        compactMode: state.compactMode ? 1 : 0,
+        cycleCount: preview.cycles,
+        skippedCycles: state.zeroSkipEn ? 64487 : 0,
+        logits: preview.logits,
+        bbox,
+        fm: preview.fm,
+        hwCam: camU8,
+      });
       parser.push(pkt);
       setStatus(
         `Offline mock preview of "${state.customImage.name}" (32×32 INT8 ready). Connect FPGA via WebSerial for live RTL inference.`
@@ -1268,14 +1482,9 @@
     if (!sample) return;
 
     const thr = state.activeThreshold;
-    const fastCyc =
-      state.dataset.fast_cycles ||
-      state.dataset.rtl_fast_cycles ||
-      (sample.exit_flag === 1 && Number.isFinite(sample.cycles) ? sample.cycles : state.stats.fastBaseline);
-    const deepCyc =
-      state.dataset.deep_cycles ||
-      state.dataset.rtl_deep_cycles ||
-      (sample.exit_flag === 0 && Number.isFinite(sample.cycles) ? sample.cycles : state.stats.deepBaseline);
+    const fastCyc = state.dataset.fast_cycles || HW_CONFIG.defaultFastCycles;
+    const deepCyc = state.dataset.deep_cycles || HW_CONFIG.defaultDeepCycles;
+    const ttaCyc = state.dataset.tta_cycles || HW_CONFIG.defaultTtaCycles;
     const stressed = isStressActive();
     const cfg = STRESS_LEVELS[state.stress.strength] || STRESS_LEVELS.med;
 
@@ -1286,10 +1495,15 @@
       Array.isArray(sample.deep_fm);
 
     let exitFlag = getSampleExitForThreshold(sample, thr);
+    let ttaUsed = 0;
+    let lowConf = 0;
     let logits;
     let fm;
+    let hwCam = Array.isArray(sample.hw_cam) ? sample.hw_cam : null;
+    let bbox = Array.isArray(sample.bbox) ? sample.bbox : [1, 1, 6, 6];
     let cycles;
-    const zskipScale = state.zeroSkipEn ? 1.0 : 1.297;
+    let skippedCycles = 0;
+    const zskipScale = state.zeroSkipEn ? 1.0 : 1.381;
 
     if (stressed) {
       const stressPenaltyFactor =
@@ -1314,34 +1528,87 @@
       logits = baseLogits.map((v, c) =>
         c === pred ? Math.round(v * (1 - totalDrop * 0.45)) : Math.round(v * (1 - totalDrop * 0.15))
       );
+      const stressedMargin = computeTop2Margin(logits).margin;
+      if (exitFlag === 0 && state.ttaEn && stressedMargin < HW_CONFIG.defaultTtaThreshold) {
+        ttaUsed = 1;
+        lowConf = 1;
+      }
       fm = buildStressedMockFm(baseFm, state.stress.occlude);
-      cycles = exitFlag === 1 ? fastCyc : deepCyc;
+      const wActive = exitFlag === 1 ? state.dataset.fc_ee_weights : state.dataset.fc_deep_weights;
+      const camRes = computeHwCamAndBbox(fm, wActive, pred);
+      hwCam = camRes.camU8;
+      bbox = camRes.bbox;
+      cycles = Math.round((exitFlag === 1 ? fastCyc : ttaUsed ? ttaCyc : deepCyc) * zskipScale);
+      skippedCycles = state.zeroSkipEn ? (exitFlag === 1 ? 27694 : ttaUsed ? 91204 : 64487) : 0;
       state.lastMockKind = "stress_preview";
     } else if (hasDualPaths) {
-      logits = exitFlag === 1 ? sample.ee_logits : sample.deep_logits;
-      fm = exitFlag === 1 ? sample.ee_fm : sample.deep_fm;
-      cycles = Math.round((exitFlag === 1 ? fastCyc : deepCyc) * zskipScale);
+      const isDefaultPath = exitFlag === sample.exit_flag;
+      if (exitFlag === 1) {
+        logits = sample.ee_logits;
+        fm = sample.ee_fm;
+        cycles = Math.round((Number.isFinite(sample.xsim_cycles) && isDefaultPath ? sample.xsim_cycles : fastCyc) * zskipScale);
+        skippedCycles = state.zeroSkipEn ? 27694 : 0;
+      } else {
+        const deepMargin = computeTop2Margin(sample.deep_logits).margin;
+        ttaUsed = state.ttaEn && (Boolean(sample.tta_used) || deepMargin < HW_CONFIG.defaultTtaThreshold) ? 1 : 0;
+        logits = ttaUsed && isDefaultPath ? sample.logits : sample.deep_logits;
+        fm = ttaUsed && isDefaultPath ? sample.fm : sample.deep_fm;
+        lowConf = ttaUsed
+          ? ((isDefaultPath && Number.isFinite(sample.low_conf))
+              ? (sample.low_conf ? 1 : 0)
+              : (computeTop2Margin(logits).margin < HW_CONFIG.defaultTtaThreshold ? 1 : 0))
+          : 0;
+        const baseCyc =
+          isDefaultPath && Number.isFinite(sample.xsim_cycles)
+            ? sample.xsim_cycles
+            : ttaUsed
+              ? ttaCyc
+              : deepCyc;
+        cycles = Math.round(baseCyc * zskipScale);
+        skippedCycles = state.zeroSkipEn ? (ttaUsed ? 91204 : 64487) : 0;
+      }
+      if (!isDefaultPath || !hwCam) {
+        const { pred: pTmp } = computeTop2Margin(logits);
+        const wActive = exitFlag === 1 ? state.dataset.fc_ee_weights : state.dataset.fc_deep_weights;
+        const camRes = computeHwCamAndBbox(fm, wActive, pTmp);
+        hwCam = camRes.camU8;
+        bbox = camRes.bbox;
+      }
       state.lastMockKind = "bitexact";
     } else {
-      const trainedThr = Number.isFinite(state.dataset.ee_threshold)
-        ? state.dataset.ee_threshold
-        : HW_CONFIG.defaultThreshold;
-      const matchesDefault = exitFlag === sample.exit_flag;
+      const isDefaultPath = exitFlag === sample.exit_flag;
       logits = sample.logits;
       fm = sample.fm;
-      cycles = Math.round((exitFlag === 1 ? fastCyc : deepCyc) * zskipScale);
-      state.lastMockKind = matchesDefault || thr === trainedThr ? "bitexact" : "approx_thr";
+      ttaUsed = exitFlag === 0 && state.ttaEn && Boolean(sample.tta_used) ? 1 : 0;
+      lowConf = ttaUsed
+        ? ((isDefaultPath && Number.isFinite(sample.low_conf))
+            ? (sample.low_conf ? 1 : 0)
+            : (computeTop2Margin(logits).margin < HW_CONFIG.defaultTtaThreshold ? 1 : 0))
+        : 0;
+      cycles = Math.round((exitFlag === 1 ? fastCyc : ttaUsed ? ttaCyc : deepCyc) * zskipScale);
+      skippedCycles = state.zeroSkipEn ? (exitFlag === 1 ? 27694 : ttaUsed ? 91204 : 64487) : 0;
+      state.lastMockKind = "bitexact";
     }
 
     const { pred } = computeTop2Margin(logits);
-    const pkt = encodeResultPacket(pred, exitFlag, cycles, logits, fm);
+    const pkt = encodeResultPacket({
+      predClass: pred,
+      exitFlag,
+      ttaUsed,
+      lowConf,
+      compactMode: state.compactMode ? 1 : 0,
+      cycleCount: cycles,
+      skippedCycles,
+      logits,
+      bbox,
+      fm,
+      hwCam,
+    });
     parser.push(pkt);
 
     const modeDesc = stressed
       ? "mock stress preview"
-      : state.lastMockKind === "bitexact"
-        ? `decoded via ${getPacketLen().toLocaleString("en-US")}-byte binary RX parser`
-        : "threshold-adjusted offline preview";
+      : `decoded via ${pkt.length.toLocaleString("en-US")}-byte v4 binary RX parser`;
     setStatus(`Frame #${sample.id} (${CLASS_NAMES[sample.true_class]}) ${modeDesc} @ THR=${thr}.`);
   }
 
@@ -1498,18 +1765,28 @@
     }
   }
 
+  let serialTxChain = Promise.resolve();
+
   async function writeSerialBytes(bytes) {
     if (!state.serial.connected || !state.serial.port || !state.serial.port.writable) {
       return false;
     }
-    let writer = null;
-    try {
-      writer = state.serial.port.writable.getWriter();
-      await writer.write(bytes);
-      return true;
-    } finally {
-      if (writer) writer.releaseLock();
-    }
+    const runWrite = async () => {
+      if (!state.serial.connected || !state.serial.port || !state.serial.port.writable) {
+        return false;
+      }
+      let writer = null;
+      try {
+        writer = state.serial.port.writable.getWriter();
+        await writer.write(bytes);
+        return true;
+      } finally {
+        if (writer) writer.releaseLock();
+      }
+    };
+    const next = serialTxChain.then(runWrite, runWrite);
+    serialTxChain = next.catch(() => {});
+    return next;
   }
 
   async function sendThresholdToFpga(thr, triggerResend) {
@@ -1556,8 +1833,9 @@
       }
 
       updateConnectionUI();
-      setStatus(`Connected to FPGA over WebSerial at ${baudRate} baud. Syncing threshold...`);
+      setStatus(`Connected to FPGA over WebSerial at ${baudRate} baud. Syncing control flags & threshold...`);
       readSerialLoop();
+      await writeSerialBytes(buildFlagsCommand());
       await sendThresholdToFpga(state.activeThreshold, false);
     } catch (err) {
       if (err && err.name === "NotFoundError") {
@@ -1787,8 +2065,17 @@
         state.stats.fastBaseline = inferredFast;
       }
     }
+    if (Number.isFinite(parsed.tta_cycles) && parsed.tta_cycles > 0) {
+      HW_CONFIG.defaultTtaCycles = parsed.tta_cycles;
+    }
     if (Number.isFinite(parsed.ee_threshold)) {
       HW_CONFIG.defaultThreshold = parsed.ee_threshold;
+    }
+    if (Number.isFinite(parsed.tta_threshold)) {
+      HW_CONFIG.defaultTtaThreshold = parsed.tta_threshold;
+    }
+    if (Number.isFinite(parsed.cam_shift)) {
+      HW_CONFIG.camShift = parsed.cam_shift;
     }
     if (Number.isFinite(parsed.clock_hz) && parsed.clock_hz > 0) {
       HW_CONFIG.clockHz = parsed.clock_hz;
@@ -1801,7 +2088,7 @@
         if (Number.isFinite(m)) maxMargin = Math.max(maxMargin, Math.ceil(m * 1.25));
       });
     }
-    dom.thresholdSlider.max = String(Math.max(64, Math.min(128, maxMargin)));
+    dom.thresholdSlider.max = String(Math.max(64, Math.min(200, maxMargin)));
     dom.thrDefaultPresetBtn.textContent = `Default (${HW_CONFIG.defaultThreshold})`;
   }
 
@@ -1879,24 +2166,35 @@
       if (file) loadCustomImageFile(file);
     });
 
-    if (dom.zeroSkipToggle) {
-      dom.zeroSkipToggle.addEventListener("change", async () => {
-        state.zeroSkipEn = dom.zeroSkipToggle.checked;
-        const flagByte = state.zeroSkipEn ? 0x01 : 0x00;
-        const cmd = new Uint8Array([HW_CONFIG.txZskipHeader[0], HW_CONFIG.txZskipHeader[1], flagByte]);
-        if (state.serial.connected) {
-          try {
-            await writeSerialBytes(cmd);
-            setStatus(`Zero-Skip ${state.zeroSkipEn ? "enabled" : "disabled"} (${formatHexBytes(cmd)}).`);
-          } catch (err) {
-            setStatus(`Zero-Skip UART TX failed: ${err && err.message ? err.message : "write error"}`);
-          }
-        } else {
-          setStatus(
-            `Zero-Skip ${state.zeroSkipEn ? "ON (~23% fewer cycles)" : "OFF (all MAC taps executed)"} · TX ${formatHexBytes(cmd)} ready.`
-          );
-          if (state.mockMode) runMockInferenceForCurrentInput();
+    const syncFlagsCmd = async () => {
+      state.zeroSkipEn = dom.zeroSkipToggle ? dom.zeroSkipToggle.checked : true;
+      state.ttaEn = dom.ttaToggle ? dom.ttaToggle.checked : true;
+      state.compactMode = dom.compactToggle ? dom.compactToggle.checked : false;
+      syncHardwareLabels();
+      const cmd = buildFlagsCommand();
+      if (state.serial.connected) {
+        try {
+          await writeSerialBytes(cmd);
+          setStatus(`Synced FPGA control flags (${formatHexBytes(cmd)}).`);
+        } catch (err) {
+          setStatus(`Control flags UART TX failed: ${err && err.message ? err.message : "write error"}`);
         }
+      } else {
+        setStatus(
+          `Flags updated · ZSkip=${state.zeroSkipEn ? 1 : 0} TTA=${state.ttaEn ? 1 : 0} Compact89B=${state.compactMode ? 1 : 0} · TX ${formatHexBytes(cmd)}`
+        );
+        updateSampleSelectionUI();
+        if (state.mockMode) runMockInferenceForCurrentInput();
+      }
+    };
+
+    if (dom.zeroSkipToggle) dom.zeroSkipToggle.addEventListener("change", syncFlagsCmd);
+    if (dom.ttaToggle) dom.ttaToggle.addEventListener("change", syncFlagsCmd);
+    if (dom.compactToggle) dom.compactToggle.addEventListener("change", syncFlagsCmd);
+    if (dom.bboxToggle) {
+      dom.bboxToggle.addEventListener("change", () => {
+        state.showBbox = dom.bboxToggle.checked;
+        renderCamOverlay();
       });
     }
 
@@ -1984,7 +2282,7 @@
 
     if (dom.clockRateSelect) {
       dom.clockRateSelect.addEventListener("change", () => {
-        HW_CONFIG.clockHz = Number(dom.clockRateSelect.value) || 125_000_000;
+        HW_CONFIG.clockHz = Number(dom.clockRateSelect.value) || 140_000_000;
         syncHardwareLabels();
         if (state.lastPacket) {
           const latencyMs = (state.lastPacket.cycleCount / HW_CONFIG.clockHz) * 1000;

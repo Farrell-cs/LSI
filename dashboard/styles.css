@@ -964,6 +964,65 @@ body {
   color: var(--deep);
 }
 
+.path-indicator.path-tta {
+  background: #eef2ff;
+  border-color: #6366f1;
+  color: #3730a3;
+}
+
+.badge-tta {
+  background: #eef2ff;
+  border-color: #6366f1;
+  color: #3730a3;
+}
+
+.pipe-node.is-run-tta {
+  background: #eef2ff;
+  border-color: #6366f1;
+  color: #3730a3;
+}
+
+.pipe-node.is-run-tta small {
+  color: #3730a3;
+  opacity: 0.85;
+}
+
+.sample-tag.tag-tta {
+  background: #eef2ff;
+  color: #3730a3;
+  border-color: #c7d2fe;
+}
+
+.overlay-toggles {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.skip-strip {
+  padding: 5px 10px;
+  background: var(--fast-bg);
+  border: 1px solid var(--fast-border);
+  border-radius: 3px;
+  font-size: 11px;
+  color: var(--fast);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.isa-cell.is-res {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.isa-cell.is-res strong {
+  color: #92400e;
+}
+
 .path-main {
   font-family: var(--font-mono);
   font-size: 13.5px;

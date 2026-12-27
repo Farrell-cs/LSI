@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>v3 Programmable Layer-ISA Execution FSM</title>
+  <title>Ezo-Guard v4 Phase 2 · 3-Tier Anytime Residual Layer-ISA FSM</title>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,7 +23,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 3rem 2rem;
+      padding: 2.5rem 2rem;
     }
     .frame { max-width: 1280px; width: 100%; }
     .diagram-container { width: 100%; overflow-x: auto; }
@@ -31,7 +31,7 @@
       font-family: var(--font-mono);
       font-size: 0.66rem;
       font-weight: 500;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--color-muted);
       margin-bottom: 0.5rem;
@@ -50,13 +50,13 @@
 </head>
 <body>
   <div class="frame">
-    <p class="eyebrow">State Machine · v3 16x64-Bit Layer-ISA Control Flow</p>
-    <h1>Early-Exit Layer-ISA Controller FSM</h1>
+    <p class="eyebrow">State Machine · v4-Phase2 64-Ch Residual Layer-ISA + 3-Tier Anytime &amp; H-Flip TTA @ 140.0 MHz</p>
+    <h1>3-Tier Anytime Early-Exit &amp; H-Flip TTA Controller FSM</h1>
 
     <div class="diagram-container">
-      <svg viewBox="0 0 1248 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fsm-title fsm-desc">
-        <title id="fsm-title">Early-Exit Layer-ISA Controller FSM</title>
-        <desc id="fsm-desc">Programmable Layer-ISA execution flow from IDLE through PC=0..2 trunk layers, PC=3..4 GAP_FC and BRANCH_EE decision gate, branching either directly to PC=11 HALT and 2,065-byte STREAM or through PC=5..10 deep hybrid Conv4 plus DSConv5/6 layers.</desc>
+      <svg viewBox="0 0 1248 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fsm-title fsm-desc">
+        <title id="fsm-title">3-Tier Anytime Early-Exit and TTA Controller FSM</title>
+        <desc id="fsm-desc">Programmable 32-entry Residual Layer-ISA flow at 140.0 MHz from IDLE through PC=0..2 64-ch trunk, PC=3..4 EE decision (Fast Exit 100,343 cyc / 0.717 ms, skipped on tta_pass=1), PC=5..15 MobileNetV2 IRB with pipelined OP_RES_ADD (Deep 170,424 cyc / 1.217 ms), explicit Tier-3 2-XOR H-Flip TTA loop-back from HEAD_DP + TTA to PC=0 when margin &lt; 264 (330,449 cyc / 2.360 ms), pipelined 64B CAM (cam_shift=7) + 4B BBox, and 89B/4,121B stream.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a4a4a"/></marker>
           <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#111111"/></marker>
@@ -65,9 +65,9 @@
         <rect width="100%" height="100%" fill="#f7f7f4"/>
 
         <!-- Deep Path zone -->
-        <rect x="648" y="196" width="368" height="124" rx="8" fill="rgba(43,43,43,0.02)" stroke="rgba(26,26,26,0.12)" stroke-width="0.8"/>
-        <rect x="760" y="200" width="150" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="835" y="209" fill="#5c5c5c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">DEEP PATH (PC=5..10, 8X8)</text>
+        <rect x="648" y="196" width="368" height="120" rx="8" fill="rgba(43,43,43,0.02)" stroke="rgba(26,26,26,0.12)" stroke-width="0.8"/>
+        <rect x="752" y="200" width="166" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="835" y="209" fill="#5c5c5c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">TIER-2 IRB + TIER-3 TTA (PC=5..15)</text>
 
         <!-- Transitions -->
         <line x1="46" y1="96" x2="72" y2="96" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
@@ -78,8 +78,11 @@
         <line x1="734" y1="136" x2="734" y2="228" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
         <line x1="812" y1="268" x2="868" y2="268" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
         <path d="M 934,228 V 120 Q 934,112 942,112 H 1048" fill="none" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Tier-3 TTA explicit loop-back: HEAD_DP + TTA -> PC=0 (CONV1+POOL) -->
+        <path d="M 934,304 V 332 Q 934,340 926,340 H 322 Q 314,340 314,332 V 136" fill="none" stroke="#111111" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arrow-accent)"/>
         <line x1="1114" y1="136" x2="1114" y2="228" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <path d="M 1114,304 V 340 Q 1114,348 1106,348 H 134 Q 126,348 126,340 V 136" fill="none" stroke="#4a4a4a" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <!-- Next-frame return: DONE -> IDLE -->
+        <path d="M 1114,304 V 368 Q 1114,376 1106,376 H 134 Q 126,376 126,368 V 136" fill="none" stroke="#4a4a4a" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
         <line x1="1180" y1="268" x2="1208" y2="268" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
 
         <!-- Transition Labels -->
@@ -92,23 +95,26 @@
         <rect x="596" y="76" width="48" height="12" rx="2" fill="#f7f7f4"/>
         <text x="620" y="85" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=3..4</text>
 
-        <rect x="866" y="60" width="132" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="932" y="69" fill="#111111" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">FAST: M&gt;=THR -&gt; PC=11</text>
+        <rect x="864" y="60" width="136" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="932" y="69" fill="#111111" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">FAST: M&gt;=68 -&gt; PC=16</text>
 
         <rect x="646" y="156" width="84" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="688" y="165" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">DEEP: M&lt;THR</text>
+        <text x="688" y="165" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">DEEP: M&lt;68</text>
 
         <rect x="818" y="248" width="44" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="840" y="257" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=10</text>
+        <text x="840" y="257" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=15</text>
 
-        <rect x="942" y="156" width="48" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="966" y="165" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=11</text>
+        <rect x="932" y="156" width="112" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="988" y="165" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">M&gt;=264 / TTA -&gt; PC=16</text>
+
+        <rect x="492" y="333" width="232" height="14" rx="2" fill="#f7f7f4"/>
+        <text x="608" y="343" fill="#111111" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MARGIN &lt; 264 -&gt; H-FLIP PASS 1 (PC=0)</text>
 
         <rect x="1122" y="176" width="52" height="12" rx="2" fill="#f7f7f4"/>
         <text x="1148" y="185" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">TX_DONE</text>
 
-        <rect x="380" y="328" width="68" height="12" rx="2" fill="#f7f7f4"/>
-        <text x="414" y="337" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">NEXT FRAME</text>
+        <rect x="574" y="369" width="76" height="12" rx="2" fill="#f7f7f4"/>
+        <text x="612" y="378" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">NEXT FRAME</text>
 
         <circle cx="40" cy="96" r="6" fill="#2b2b2b"/>
 
@@ -124,77 +130,77 @@
         <rect x="252" y="64" width="40" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
         <text x="272" y="73" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=0</text>
         <text x="314" y="100" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CONV1+POOL</text>
-        <text x="314" y="118" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">32-&gt;16 · 32ch</text>
+        <text x="314" y="118" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">32-&gt;16 · 32ch (TTA x^31)</text>
 
         <!-- CONV2+3 -->
         <rect x="444" y="56" width="144" height="80" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
         <rect x="452" y="64" width="44" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
         <text x="474" y="73" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=1..2</text>
         <text x="516" y="100" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CONV2+3</text>
-        <text x="516" y="118" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">16-&gt;8-&gt;8 · 32ch</text>
+        <text x="516" y="118" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">16-&gt;8-&gt;8 · 64ch</text>
 
         <!-- BRANCH_EE -->
         <rect x="652" y="56" width="164" height="80" rx="8" fill="rgba(17,17,17,0.08)" stroke="#111111" stroke-width="1.6"/>
         <rect x="660" y="64" width="48" height="12" rx="2" fill="transparent" stroke="rgba(17,17,17,0.50)" stroke-width="0.8"/>
         <text x="684" y="73" fill="#111111" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">DECIDE</text>
         <text x="734" y="100" fill="#111111" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">GAP_FC + BR_EE</text>
-        <text x="734" y="118" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">59,057 cyc avg</text>
+        <text x="734" y="118" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">100,343 cyc (skip in TTA)</text>
 
-        <!-- DEEP CONV4 + DS5/6 -->
+        <!-- DEEP IRB1 + IRB2 -->
         <rect x="664" y="228" width="148" height="76" rx="8" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
-        <rect x="672" y="236" width="44" height="12" rx="2" fill="transparent" stroke="rgba(74,74,74,0.45)" stroke-width="0.8"/>
-        <text x="694" y="245" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=5..9</text>
-        <text x="738" y="272" fill="#2b2b2b" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CONV4 + DS5/6</text>
-        <text x="738" y="288" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">64-&gt;96-&gt;32 · ZSkip</text>
+        <rect x="672" y="236" width="48" height="12" rx="2" fill="transparent" stroke="rgba(74,74,74,0.45)" stroke-width="0.8"/>
+        <text x="696" y="245" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=5..14</text>
+        <text x="738" y="272" fill="#2b2b2b" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">IRB1 + IRB2 + RES</text>
+        <text x="738" y="288" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">64-&gt;192/256-&gt;64 · ZSkip</text>
 
-        <!-- DEEP HEAD -->
+        <!-- DEEP HEAD + TTA -->
         <rect x="868" y="228" width="132" height="76" rx="8" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
-        <rect x="876" y="236" width="40" height="12" rx="2" fill="transparent" stroke="rgba(74,74,74,0.45)" stroke-width="0.8"/>
-        <text x="896" y="245" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=10</text>
-        <text x="934" y="272" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">HEAD_DP</text>
-        <text x="934" y="288" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">84,914 cyc avg</text>
+        <rect x="876" y="236" width="44" height="12" rx="2" fill="transparent" stroke="rgba(74,74,74,0.45)" stroke-width="0.8"/>
+        <text x="898" y="245" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=15/T3</text>
+        <text x="934" y="272" fill="#2b2b2b" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">HEAD_DP + TTA</text>
+        <text x="934" y="288" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">170,424 / 330,449 cyc</text>
 
-        <!-- HALT / STREAM -->
+        <!-- HALT / CAM+BBOX / STREAM -->
         <rect x="1048" y="56" width="132" height="80" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
         <rect x="1056" y="64" width="40" height="12" rx="2" fill="transparent" stroke="rgba(43,43,43,0.40)" stroke-width="0.8"/>
-        <text x="1076" y="73" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=11</text>
-        <text x="1114" y="100" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">HALT / STREAM</text>
-        <text x="1114" y="118" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2,065B (8x8x32)</text>
+        <text x="1076" y="73" fill="#2b2b2b" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PC=16</text>
+        <text x="1114" y="100" fill="#2b2b2b" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CAM+BBOX / TX</text>
+        <text x="1114" y="118" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">89B / 4,121B + LED</text>
 
         <!-- DONE -->
         <rect x="1048" y="228" width="132" height="76" rx="8" fill="rgba(74,74,74,0.10)" stroke="#5c5c5c" stroke-width="1"/>
         <rect x="1056" y="236" width="40" height="12" rx="2" fill="transparent" stroke="rgba(92,92,92,0.45)" stroke-width="0.8"/>
         <text x="1076" y="245" fill="#5c5c5c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STATE</text>
         <text x="1114" y="272" fill="#2b2b2b" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">DONE</text>
-        <text x="1114" y="288" fill="#4a4a4a" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0.59 / 0.85 ms</text>
+        <text x="1114" y="288" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">C4 1.14ms · S10 1.33ms</text>
 
         <circle cx="1216" cy="268" r="8" fill="none" stroke="#2b2b2b" stroke-width="1"/>
         <circle cx="1216" cy="268" r="5" fill="#2b2b2b"/>
 
         <!-- Legend -->
-        <line x1="32" y1="372" x2="1216" y2="372" stroke="rgba(26,26,26,0.12)" stroke-width="0.8"/>
-        <text x="32" y="388" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+        <line x1="32" y1="406" x2="1216" y2="406" stroke="rgba(26,26,26,0.12)" stroke-width="0.8"/>
+        <text x="32" y="422" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
 
-        <rect x="32" y="404" width="14" height="10" rx="2" fill="rgba(17,17,17,0.08)" stroke="#111111" stroke-width="1.4"/>
-        <text x="52" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Focal early-exit decision</text>
+        <rect x="32" y="438" width="14" height="10" rx="2" fill="rgba(17,17,17,0.08)" stroke="#111111" stroke-width="1.4"/>
+        <text x="52" y="446" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Focal early-exit decision</text>
 
-        <rect x="208" y="404" width="14" height="10" rx="2" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
-        <text x="228" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Shared trunk / stream state</text>
+        <rect x="208" y="438" width="14" height="10" rx="2" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+        <text x="228" y="446" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Shared trunk / stream state</text>
 
-        <rect x="380" y="404" width="14" height="10" rx="2" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
-        <text x="400" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Deep-path state</text>
+        <rect x="380" y="438" width="14" height="10" rx="2" fill="rgba(43,43,43,0.05)" stroke="#4a4a4a" stroke-width="1"/>
+        <text x="400" y="446" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Deep-path state</text>
 
-        <rect x="520" y="404" width="14" height="10" rx="2" fill="rgba(74,74,74,0.10)" stroke="#5c5c5c" stroke-width="1"/>
-        <text x="540" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Completion state</text>
+        <rect x="520" y="438" width="14" height="10" rx="2" fill="rgba(74,74,74,0.10)" stroke="#5c5c5c" stroke-width="1"/>
+        <text x="540" y="446" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Completion state</text>
 
-        <line x1="664" y1="410" x2="692" y2="410" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
-        <text x="700" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Fast exit path</text>
+        <line x1="664" y1="444" x2="692" y2="444" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <text x="700" y="446" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Fast exit path</text>
 
-        <line x1="808" y1="410" x2="836" y2="410" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <text x="844" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Standard transition</text>
+        <line x1="808" y1="444" x2="836" y2="444" stroke="#111111" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arrow-accent)"/>
+        <text x="844" y="446" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Tier-3 TTA H-Flip loop</text>
 
-        <line x1="980" y1="410" x2="1008" y2="410" stroke="#4a4a4a" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-        <text x="1016" y="412" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Next-frame return</text>
+        <line x1="1008" y1="444" x2="1036" y2="444" stroke="#4a4a4a" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <text x="1044" y="446" fill="#4a4a4a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Next-frame return</text>
       </svg>
     </div>
   </div>

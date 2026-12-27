@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ezo-Guard v4 (Phase 2): Programmable Residual Layer-ISA INT8 Anytime Early-Exit CNN Accelerator</title>
+<style>
+  @page {
+    size: A4;
+    margin: 11.4mm 11.8mm 11.6mm 11.8mm;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #000000;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 8.8pt;
+    line-height: 1.23;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Running Contest Header Band on Page 1 */
+  .contest-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1.5pt solid #000000;
+    padding-bottom: 2.5pt;
+    margin-bottom: 5pt;
+    font-size: 7.7pt;
+    letter-spacing: 0.2pt;
+    text-transform: uppercase;
+  }
+
+  /* Full-Width IEEE Page 1 Title & Contest Metadata Block */
+  .title-block {
+    width: 100%;
+    text-align: center;
+    margin-bottom: 6pt;
+    padding-bottom: 5pt;
+    border-bottom: 1pt solid #000000;
+  }
+
+  .paper-title {
+    font-size: 16.0pt;
+    font-weight: bold;
+    line-height: 1.13;
+    margin: 0 0 4.5pt 0;
+    color: #000000;
+  }
+
+  .category-line {
+    font-size: 8.5pt;
+    font-weight: bold;
+    margin: 0 0 4.5pt 0;
+    padding: 2pt 6pt;
+    border: 0.75pt solid #000000;
+    background: #f5f5f5;
+    display: inline-block;
+  }
+
+  .meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 3.5pt;
+    font-size: 8.0pt;
+    text-align: left;
+  }
+
+  .meta-table td {
+    border: 0.5pt solid #555555;
+    padding: 1.8pt 5pt;
+    vertical-align: top;
+  }
+
+  .meta-label {
+    font-weight: bold;
+    width: 16%;
+    background: #f2f2f2;
+  }
+
+  .meta-val {
+    width: 34%;
+    font-family: "Times New Roman", Times, serif;
+  }
+
+  /* Two-Column IEEE Body */
+  .two-col {
+    column-count: 2;
+    column-gap: 5.0mm;
+    column-fill: balance;
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  .abstract-box {
+    margin-bottom: 5.5pt;
+    padding: 0;
+  }
+
+  .abstract-box p {
+    margin: 0 0 3pt 0;
+    font-size: 8.4pt;
+    line-height: 1.20;
+  }
+
+  .abstract-lead, .index-lead {
+    font-weight: bold;
+    font-style: italic;
+  }
+
+  h2 {
+    font-size: 9.5pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    text-align: center;
+    letter-spacing: 0.3pt;
+    margin: 6.5pt 0 3pt 0;
+    padding-bottom: 1.5pt;
+    border-bottom: 0.6pt solid #000000;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  h3 {
+    font-size: 8.8pt;
+    font-weight: bold;
+    font-style: italic;
+    margin: 4.5pt 0 2pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  p {
+    margin: 0 0 3.5pt 0;
+  }
+
+  ul, ol {
+    margin: 2pt 0 3.5pt 0;
+    padding-left: 11pt;
+  }
+
+  li {
+    margin-bottom: 1.8pt;
+  }
+
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 7.6pt;
+    background: #f4f4f4;
+    padding: 0 1.1pt;
+    border: 0.3pt solid #d8d8d8;
+  }
+
+  /* Figures */
+  .figure-box {
+    margin: 4.5pt 0 5pt 0;
+    text-align: center;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .figure-box.span-all {
+    column-span: all;
+    margin: 3.5pt 0 4.5pt 0;
+  }
+
+  .figure-frame {
+    border: 0.6pt solid #444444;
+    padding: 2pt;
+    background: #ffffff;
+    display: block;
+    margin: 0 auto;
+  }
+
+  .figure-box.span-all .figure-frame {
+    width: 90%;
+  }
+
+  .figure-box.span-all.waveform-fig .figure-frame {
+    width: 82%;
+  }
+
+  .figure-box img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .figure-caption {
+    font-size: 7.7pt;
+    line-height: 1.16;
+    text-align: left;
+    margin: 2pt auto 0 auto;
+    color: #000000;
+  }
+
+  .figure-box.span-all .figure-caption {
+    width: 92%;
+  }
+
+  .figure-box.span-all.waveform-fig .figure-caption {
+    width: 86%;
+  }
+
+  /* Tables */
+  .table-box {
+    margin: 4.5pt 0 5pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .table-box.span-all {
+    column-span: all;
+  }
+
+  .table-caption {
+    font-size: 7.7pt;
+    text-align: center;
+    font-weight: bold;
+    text-transform: uppercase;
+    margin-bottom: 2pt;
+    line-height: 1.14;
+  }
+
+  table.ieee {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.2pt;
+    line-height: 1.14;
+    text-align: left;
+  }
+
+  table.ieee tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  table.ieee th {
+    border-top: 1.1pt solid #000000;
+    border-bottom: 0.8pt solid #000000;
+    background: #efefef;
+    padding: 1.8pt 2.6pt;
+    font-weight: bold;
+  }
+
+  table.ieee td {
+    border-bottom: 0.4pt solid #bbbbbb;
+    padding: 1.4pt 2.4pt;
+    vertical-align: top;
+  }
+
+  table.ieee code {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-size: 7.0pt;
+  }
+
+  table.ieee tr:last-child td {
+    border-bottom: 1.1pt solid #000000;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ctr {
+    text-align: center;
+  }
+
+  .nowrap {
+    white-space: nowrap;
+  }
+
+  /* Code Excerpts */
+  .code-box {
+    margin: 4pt 0 4.5pt 0;
+    border: 0.7pt solid #222222;
+    background: #fafafa;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .code-header {
+    background: #e9e9e9;
+    border-bottom: 0.6pt solid #222222;
+    padding: 1.4pt 4pt;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 7.0pt;
+    font-weight: bold;
+  }
+
+  pre.rtl {
+    margin: 0;
+    padding: 2.5pt 3.2pt;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 5.55pt;
+    line-height: 1.14;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #000000;
+  }
+
+  /* Pending Hardware & Board Photo Placeholder */
+  .pending-box {
+    border: 1pt solid #000000;
+    background: #f7f7f7;
+    padding: 4pt 5pt;
+    margin: 4.5pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pending-title {
+    font-size: 7.9pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    border-bottom: 0.5pt solid #000000;
+    padding-bottom: 1.2pt;
+    margin-bottom: 2.5pt;
+  }
+
+  .photo-slot {
+    border: 0.8pt dashed #333333;
+    background: #ffffff;
+    height: 14mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    margin-top: 3pt;
+    padding: 2.5pt;
+    font-size: 7.3pt;
+  }
+
+  /* IEEE Bracketed References */
+  ol.refs {
+    margin: 2pt 0 0 0;
+    padding-left: 0;
+    list-style: none;
+    counter-reset: ieee-ref;
+    font-size: 7.4pt;
+    line-height: 1.16;
+    text-align: left;
+  }
+
+  ol.refs li {
+    counter-increment: ieee-ref;
+    position: relative;
+    padding-left: 14pt;
+    margin-bottom: 2pt;
+  }
+
+  ol.refs li::before {
+    content: "[" counter(ieee-ref) "]";
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="contest-banner">
+  <span>30th LSI Design Contest in Hokkaido &mdash; Final Technical Report</span>
+  <span>Target FPGA: AMD Spartan-7 XC7S25CSGA225-1 @ 140.0 MHz</span>
+</div>
+
+<div class="title-block">
+  <h1 class="paper-title">Ezo-Guard v4 (Phase 2): Programmable 64-Ch Residual Layer-ISA INT8 Anytime CNN Accelerator</h1>
+  <div class="category-line">
+    Declared Contest Category: Class 1 (Image Classification: 4 classes &mdash; Cat / Dog / Deer / Horse, 32&times;32 RGB input) &mdash; Level 3 (XC7S25CSGA225-1 synthesis required)
+  </div>
+  <table class="meta-table">
+    <tr>
+      <td class="meta-label">Team Name</td>
+      <td class="meta-val">[PLACEHOLDER: Team Name]</td>
+      <td class="meta-label">Member(s) &amp; Grade(s)</td>
+      <td class="meta-val">[PLACEHOLDER: Member Name(s) &amp; Grade(s)]</td>
+    </tr>
+    <tr>
+      <td class="meta-label">Affiliation</td>
+      <td class="meta-val">[PLACEHOLDER: University / Affiliation]</td>
+      <td class="meta-label">T-Shirt Size(s)</td>
+      <td class="meta-val">[PLACEHOLDER: T-Shirt Size(s)]</td>
+    </tr>
+    <tr>
+      <td class="meta-label">Contact</td>
+      <td class="meta-val" colspan="3">[PLACEHOLDER: Mailing Address / Phone / Email]</td>
+    </tr>
+  </table>
+</div>
+
+<div class="two-col">
+
+  <div class="abstract-box">
+    <p><span class="abstract-lead">Abstract&mdash;</span>Edge wildlife monitoring on small FPGAs demands high classification accuracy on cluttered real photos without blowing tight LUT, DSP, and BRAM budgets. This paper presents Ezo-Guard v4 (Phase 2), a 100% programmable-logic (PL-only) INT8 Convolutional Neural Network (CNN) accelerator built in Verilog-2001 for the Gigafirm ZERO7 (<code>xc7s25csga225-1</code>) at <code>140.0 MHz</code>. Driven by a 32-entry 64-bit Residual Layer-ISA (<code>prog_mem</code>) and a <code>4 KB</code> skip buffer (<code>OP_RES_ADD</code>), the scaled 64-channel MobileNetV2 backbone stores <code>115.28 KB</code> (<code>118,048 B</code>) of INT8 weights and <code>1,184</code> biases in on-chip BRAM with zero external DRAM. Thirty-two pipelined <code>DSP48E1</code> primitives execute <code>64</code> INT8 MACs/cycle with <code>0 DPIP-1</code> warnings, while a 3-tier anytime engine exits easy inputs early (<code>100,343</code> cycles), runs 64-channel IRBs on harder inputs (<code>170,424</code> cycles), and triggers 2-XOR H-flip TTA on near-ties (<code>330,449</code> cycles). Trained with a <code>ConvNeXt-Tiny</code> teacher, Stage 3 QAT KD, EMA, and MixUp/CutMix, Ezo-Guard v4 achieves <code>90.72%</code> on CIFAR-4 (<code>875 FPS</code> core) and <code>81.41%</code> on the STL-10 official test split (<code>Dog 72.75%</code>, <code>+11.13%</code>). Post-route Vivado 2026.1 implementation uses <code>9,253</code> LUTs (<code>63.38%</code>), <code>9,578</code> FFs (<code>32.80%</code>), <code>42.5/45</code> BRAM36 (<code>94.44%</code>), and <code>32/80</code> DSP48E1 (<code>40.00%</code>) at <code>WNS = +0.063 ns</code> (<code>141.24 MHz</code> Fmax) with <code>0</code> DRC errors.</p>
+    <p><span class="index-lead">Index Terms&mdash;</span>Anytime CNN, Early-Exit, Spartan-7 FPGA, INT8 Quantization, Layer-ISA, MobileNetV2, Class Activation Map.</p>
+  </div>
+
+  <h2>I. Introduction &amp; System Overview</h2>
+  <p>Roadside edge cameras face a fixed compute trade-off: shallow CNNs misclassify cluttered wildlife scenes, whereas deep models spend full latency on clean foreground frames. Ezo-Guard v4 (Phase 2) resolves this on a Spartan-7 FPGA (<code>xc7s25csga225-1</code>) like a three-lane wildlife checkpoint with an automated spotlight. Easy frames exit via the fast lane after three convolutions, hard frames continue through two 64-channel MobileNetV2 inverted residual blocks (IRBs) [1], and ambiguous frames take a mirrored second look before stamping a silicon bounding box and driving a WS2812B-V5 LED.</p>
+  <p>In Phase 2, we exploit previously idle BRAM to scale all <code>8&times;8</code> trunk and IRB stages to 64 channels (<code>118,048 B</code> / <code>115.28 KB</code> INT8 weights, <code>1,184</code> biases in on-chip BRAM), pipeline the old 18-level rounding and DSP datapaths from <code>100.57 MHz</code> to <code>141.24 MHz</code> Fmax, eliminate zero-skip bubbles, and fix CAM <code>0xFF</code> plateau saturation. Fig. 1 illustrates the <code>zero7_top</code> and <code>early_exit_cnn_top</code> architecture, shared with a parameterized Digilent Zybo Z7-10 PL-only target (<code>zybo_top</code>).</p>
+
+  <div class="figure-box span-all">
+    <div class="figure-frame">
+      <img src="../diagrams/01-rtl-block-diagram.png" alt="RTL Block Diagram">
+    </div>
+    <div class="figure-caption"><b>Fig. 1.</b> Top-level <code>zero7_top</code> and <code>early_exit_cnn_top</code> Phase 2 architecture at <code>140.0 MHz</code> showing the 32&times;64-bit <code>prog_mem</code> microcode controller, 4-bank line buffer, 32 <code>DSP48E1</code> primitives (<code>0 DPIP-1</code>), 64-ch 3-tier head (<code>cam_shift=7</code>), and ZERO7 <code>20 MHz</code> SPI0 / WS2812B-V5 I/O.</div>
+  </div>
+
+  <h2>II. Scaled 64-Ch Layer-ISA &amp; RTL Pipelining</h2>
+  <h3>A. 64-Ch Residual Layer-ISA &amp; ECA Gate</h3>
+  <p>Microcode in <code>prog_mem[0..31]</code> sequences seven opcodes: <code>OP_HALT</code> (0), <code>OP_CONV3X3</code> (1), <code>OP_DW3X3</code> (2), <code>OP_PW1X1</code> (3), <code>OP_GAP_FC</code> (4), <code>OP_BRANCH_EE</code> (5), and <code>OP_RES_ADD</code> (6), reloadable live via <code>0x5A 0xC5</code>. To support <code>256</code>-channel IRB2 expansion and <code>1,184</code> biases without widening the 64-bit instruction word, RTL decodes <code>ch==8'd0</code> as <code>256</code> and stores <code>b_base &gt;&gt; 1</code> in <code>ir[10:1]</code>. We evaluated a candidate <code>OP_ECA</code> (<code>k=3</code>) channel-attention block via a controlled ablation; because <code>without-ECA</code> (<code>89.78%</code> CIFAR-4 / <code>80.00%</code> STL-10) outperformed <code>with-ECA</code> (<code>89.60%</code> / <code>79.78%</code>), <code>OP_ECA</code> was omitted per our <code>&ge; +0.5%</code> accuracy gate.</p>
+  <p>Pipelined <code>OP_RES_ADD</code> streams 512 64-bit words in <code>N+2 = 514</code> cycles (saving <code>fm_a &rarr; 4 KB fm_skip</code> when <code>ir[0]=0</code>, and computing <code>clamp(ReLU(fm_skip_u7 + fm_src_s8), 0, 127)</code> when <code>ir[0]=1</code>) with zero extra DSPs via QAT scale matching (Table I).</p>
+
+  <div class="table-box">
+    <div class="table-caption">Table I. Phase 2 17-Entry Residual Layer-ISA Schedule (<code>PC 0..16</code>)</div>
+    <table class="ieee">
+      <thead>
+        <tr><th class="ctr">PC</th><th>Layer</th><th>Opcode</th><th class="ctr">Res.</th><th class="ctr">Ch</th><th class="ctr">Sh</th><th>Function / Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="ctr">0</td><td><code>conv1</code></td><td><code>CONV3X3</code></td><td class="ctr">32&rarr;16</td><td class="ctr">3&rarr;32</td><td class="ctr">7</td><td>Pool + ReLU (<code>8 KB</code>)</td></tr>
+        <tr><td class="ctr">1</td><td><code>conv2</code></td><td><code>CONV3X3</code></td><td class="ctr">16&rarr;8</td><td class="ctr">32&rarr;64</td><td class="ctr">6</td><td>Pool + ReLU (<code>4 KB</code>)</td></tr>
+        <tr><td class="ctr">2</td><td><code>conv3</code></td><td><code>CONV3X3</code></td><td class="ctr">8&times;8</td><td class="ctr">64&rarr;64</td><td class="ctr">7</td><td>Trunk ReLU (<code>4 KB</code>)</td></tr>
+        <tr><td class="ctr">3</td><td><code>ee_head</code></td><td><code>GAP_FC</code></td><td class="ctr">8&rarr;1</td><td class="ctr">64&rarr;4</td><td class="ctr">5</td><td>Tier-1 (skipped on <code>tta_pass</code>)</td></tr>
+        <tr><td class="ctr">4</td><td><code>ee_gate</code></td><td><code>BRANCH_EE</code></td><td class="ctr">&mdash;</td><td class="ctr">&mdash;</td><td class="ctr">&mdash;</td><td>If <code>margin &ge; 68</code> &rarr; <code>PC=16</code></td></tr>
+        <tr><td class="ctr">5</td><td><code>irb1_sv</code></td><td><code>OP_RES_ADD</code></td><td class="ctr">8&times;8</td><td class="ctr">64</td><td class="ctr">&mdash;</td><td><code>ir[0]=0</code>: Save (<code>514</code> cyc)</td></tr>
+        <tr><td class="ctr">6</td><td><code>irb1_ex</code></td><td><code>PW1X1</code></td><td class="ctr">8&times;8</td><td class="ctr">64&rarr;192</td><td class="ctr">7</td><td>Exp + ReLU (<code>12 KB</code>)</td></tr>
+        <tr><td class="ctr">7</td><td><code>irb1_dw</code></td><td><code>DW3X3</code></td><td class="ctr">8&times;8</td><td class="ctr">192&rarr;192</td><td class="ctr">7</td><td>DW + ReLU (<code>12 KB</code>)</td></tr>
+        <tr><td class="ctr">8</td><td><code>irb1_pr</code></td><td><code>PW1X1</code></td><td class="ctr">8&times;8</td><td class="ctr">192&rarr;64</td><td class="ctr">7</td><td>Linear proj (<code>relu=0</code>)</td></tr>
+        <tr><td class="ctr">9</td><td><code>irb1_ad</code></td><td><code>OP_RES_ADD</code></td><td class="ctr">8&times;8</td><td class="ctr">64</td><td class="ctr">&mdash;</td><td><code>ir[0]=1</code>: ReLU(<code>skip+b</code>)</td></tr>
+        <tr><td class="ctr">10</td><td><code>irb2_sv</code></td><td><code>OP_RES_ADD</code></td><td class="ctr">8&times;8</td><td class="ctr">64</td><td class="ctr">&mdash;</td><td><code>ir[0]=0</code>: Save (<code>514</code> cyc)</td></tr>
+        <tr><td class="ctr">11</td><td><code>irb2_ex</code></td><td><code>PW1X1</code></td><td class="ctr">8&times;8</td><td class="ctr">64&rarr;256</td><td class="ctr">7</td><td>Exp + ReLU (<code>16 KB</code>)</td></tr>
+        <tr><td class="ctr">12</td><td><code>irb2_dw</code></td><td><code>DW3X3</code></td><td class="ctr">8&times;8</td><td class="ctr">256&rarr;256</td><td class="ctr">7</td><td>DW + ReLU (<code>16 KB</code>)</td></tr>
+        <tr><td class="ctr">13</td><td><code>irb2_pr</code></td><td><code>PW1X1</code></td><td class="ctr">8&times;8</td><td class="ctr">256&rarr;64</td><td class="ctr">7</td><td>Linear proj (<code>relu=0</code>)</td></tr>
+        <tr><td class="ctr">14</td><td><code>irb2_ad</code></td><td><code>OP_RES_ADD</code></td><td class="ctr">8&times;8</td><td class="ctr">64</td><td class="ctr">&mdash;</td><td><code>ir[0]=1</code>: ReLU(<code>skip+b</code>)</td></tr>
+        <tr><td class="ctr">15</td><td><code>dp_head</code></td><td><code>GAP_FC</code></td><td class="ctr">8&times;8&rarr;1</td><td class="ctr">64&rarr;4</td><td class="ctr">5</td><td>Tier-2; TTA if <code>margin &lt; 264</code></td></tr>
+        <tr><td class="ctr">16</td><td><code>halt</code></td><td><code>HALT</code></td><td class="ctr">&mdash;</td><td class="ctr">&mdash;</td><td class="ctr">&mdash;</td><td>CAM (<code>sh=7</code>) + BBox + TX</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>B. 3-Tier Anytime Controller &amp; 2-XOR H-Flip TTA</h3>
+  <p>Fig. 2 traces the 3-tier FSM. Frames with <code>margin &ge; DEF_EE_THR</code> (<code>68</code>) exit at <code>PC=4</code> in <code>100,343</code> cycles (<code>0.717 ms</code>, <code>1.70&times;</code> EE speedup) [3]. Otherwise, both 64-ch IRBs run (<code>170,424</code> cycles / <code>1.217 ms</code>). When deep margin <code>&lt; DEF_TTA_THR</code> (<code>264</code>), Tier-3 asserts <code>tta_pass=1</code>, mirrors columns via <code>col_eff = 31 - col</code>, skips discarded <code>PC=3</code> <code>ee_head</code> execution in 1 cycle, averages logits via <code>(p0 + p1) &gt;&gt;&gt; 1</code> (<code>330,449</code> cycles), and un-flips outputs via <code>x &rarr; 7 - x</code>.</p>
+
+  <div class="figure-box span-all">
+    <div class="figure-frame">
+      <img src="../diagrams/02-early-exit-fsm.png" alt="3-Tier Anytime Early-Exit FSM">
+    </div>
+    <div class="figure-caption"><b>Fig. 2.</b> Phase 2 3-tier anytime FSM at <code>140.0 MHz</code> showing Tier-1 fast exit (<code>100,343</code> cyc), Tier-2 64-ch MobileNetV2 IRBs (<code>170,424</code> cyc), and Tier-3 H-flip TTA loop-back (<code>margin &lt; 264 &rarr; PC=0</code>, skipping <code>PC=3</code> on pass 1).</div>
+  </div>
+
+  <h3>C. DSP48E1 Pipelining, Zero-Bubble Skip &amp; CAM Fix</h3>
+  <p>To eliminate Phase 1&rsquo;s <code>32 DPIP-1</code> warnings and clear <code>140.0 MHz</code>, <code>mac_array_2px.v</code> instantiates <code>32</code> <code>DSP48E1</code> primitives [2], [5] with internal <code>DREG=1</code>, <code>AREG=1</code>, <code>ADREG=1</code>, <code>BREG=1</code> (paired with fabric <code>a0_b_reg</code>), <code>MREG=1</code>, and <code>PREG=1</code> for a balanced 4-cycle pipeline (<code>64</code> INT8 MACs/cycle packing two 8-bit weights into the 25-bit pre-adder):</p>
+
+  <div class="code-box">
+    <div class="code-header">rtl/mac_array_2px.v (lines 89&ndash;130, verbatim excerpt)</div>
+    <pre class="rtl">wire [24:0] dsp_d_in  = {w_hi_in[7], w_hi_in, 16'd0};
+wire [29:0] dsp_a_in  = {{22{w_lo_in[7]}}, w_lo_in};
+wire [17:0] dsp_b0_in = {{10{a0_b_reg[7]}}, a0_b_reg};
+(* DONT_TOUCH = "TRUE" *)
+DSP48E1 #(
+    .USE_DPORT("TRUE"), .USE_MULT("MULTIPLY"), .USE_SIMD("ONE48"),
+    .DREG(1), .AREG(1), .ACASCREG(1), .ADREG(1),
+    .BREG(1), .BCASCREG(1), .CREG(0), .MREG(1), .PREG(1)
+) u_dsp_px0 (
+    .CLK(clk), .A(dsp_a_in), .B(dsp_b0_in), .C(48'd0), .D(dsp_d_in),
+    .INMODE(5'b00100), .ALUMODE(4'b0000), .OPMODE(7'b0000101), .P(p0_out), ...
+);
+assign conv_prod0[L_LO] = $signed(p0_out[15:0]);
+assign conv_prod0[L_HI] = $signed(p0_out[31:16]) + $signed({15'd0, p0_out[15]});</pre>
+  </div>
+
+  <p>We also removed Phase 1&rsquo;s 18-level rounding critical path in <code>early_exit_head.v</code> by pre-adding <code>round_off_r</code>, registering <code>fc_shifted_reg</code> and <code>gap_word_r</code>, and pipelining FC/CAM reduction to 1 ch/cycle (<code>CAM = 4,420</code> cyc). In <code>wb_postproc_8.v</code>, a 6-stage replicated-select pipeline fixes silent 5-bit <code>cfg_shift</code> truncation and unsigned MaxPool on signed projections. In <code>conv_layer_ctrl.v</code> (Fig. 3), pre-registered lookahead eliminates all <code>!nz_valid_r</code> bubbles (<code>0</code> bubbles), cutting <code>IMG 4</code> from <code>233,211</code> to <code>168,862</code> cycles (<code>-27.6%</code> / <code>64,349</code> net cycles saved, <code>64,487</code> skipped taps). Setting <code>cam_shift = FC_SHIFT + 2 = 7</code> in <code>early_exit_head.v</code> stops CAM [4] <code>0xFF</code> plateau saturation, and Compact Mode (<code>89 B</code>) trims <code>46.3&times;</code> vs. Full FM (<code>4,121 B</code> for <code>8&times;8&times;64</code>).</p>
+
+  <div class="figure-box span-all">
+    <div class="figure-frame">
+      <img src="../diagrams/03-bram-dsp-dataflow.png" alt="BRAM and DSP48E1 Dataflow">
+    </div>
+    <div class="figure-caption"><b>Fig. 3.</b> Phase 2 datapath: <code>42.5/45</code> BRAM36 (<code>16 KB</code> ping-pong + <code>4 KB fm_skip</code>), <code>512d</code> line buffer with <code>0</code>-bubble zero-skip, <code>32</code> <code>DSP48E1</code> primitives (<code>0 DPIP-1</code>), 6-stage <code>wb_postproc_8</code>, and <code>514</code>-cycle <code>OP_RES_ADD</code>.</div>
+  </div>
+
+  <h2>III. Board I/O, Training Upgrades &amp; Verification</h2>
+  <h3>A. 20 MHz SPI0, WS2812B-V5 &amp; Sync Reset</h3>
+  <p><code>zero7_top.v</code> scales ZERO7&rsquo;s <code>20 MHz</code> crystal (<code>B13</code>) via <code>MMCME2_BASE</code> (<code>56.0/8.0 = 140.0 MHz</code>), deriving <code>CLKS_PER_BIT = 1215</code> (<code>115,200 bps</code> UART) and 16-bit WS2812B-V5 counters (<code>300/650/1250 ns</code> + <code>300 &mu;s</code> reset). <code>spi_slave.v</code> prefetches at <code>bit_cnt==6</code>, tri-states <code>A7</code> MISO off-<code>CS_N</code>, exports <code>D8</code> <code>data_ready</code>, and recovers on <code>cs_rise</code> aborts, while <code>rst_n_sync</code> <code>FDRE</code> staging keeps <code>REQP-1839/1840</code> at <code>0</code> [6] and <code>.valid(has_result &amp;&amp; !low_conf)</code> gates <code>N1</code> LED alerts to dim white <code>0x040404</code>.</p>
+
+  <h3>B. Stronger Teacher KD, Ablations &amp; XSim Suites</h3>
+  <p>Phase 2 upgrades FP32 + Stage 3 QAT with a fine-tuned <code>ConvNeXt-Tiny</code> teacher (<code>98.20%</code> Val CIFAR-4 / <code>95.50%</code> Val STL-10), EMA, MixUp/CutMix, and anti-aliased <code>64&rarr;32</code> real-photo crops. Sweeping <code>l1_sparsity</code> over <code>{0.0, 2e-3, 5e-3, 1e-2}</code> selected <code>2e-3</code>, and <code>ev_vcf</code>/<code>ev_vsf</code> validation tuning locked <code>DEF_EE_THR=68</code> and <code>DEF_TTA_THR=264</code> with zero test leakage.</p>
+  <p>Fig. 4 plots real Vivado 2026.1 XSim waveforms from <code>sim/hex/zero7_wave.vcd</code> at <code>140.0 MHz</code>, confirming <code>20 MHz</code> SPI0 Transfer-2 header alignment (<code>0xAA 0x55</code>), <code>data_ready</code>, <code>spi_miso &rarr; Z</code>, and WS2812B-V5 bit/reset timings. All <code>9/9</code> core suites (<code>tb_early_exit_cnn.v</code>), <code>6/6</code> board-top suites (<code>tb_zero7_top.v</code>), and <code>15/15</code> host tests (<code>tests/test_rpi5_ezo_guard.py</code>) pass (Table II).</p>
+
+  <div class="figure-box span-all waveform-fig">
+    <div class="figure-frame">
+      <img src="assets/xsim_waveforms.png" alt="Real XSim Board-Level Waveforms">
+    </div>
+    <div class="figure-caption"><b>Fig. 4.</b> Real Vivado 2026.1 XSim waveforms from <code>zero7_top</code> (<code>zero7_wave.vcd</code>, <code>140.0 MHz</code> PL): (A1&ndash;A2) <code>20 MHz</code> SPI0 Mode 0 Transfer-2 <code>0xAA 0x55</code> prefetch, <code>data_ready</code>, and Hi-Z MISO; (B) <code>IMG 0</code> timeline (<code>98,482</code> cyc); (C1&ndash;C2) WS2812B-V5 pulses and <code>300.95 &mu;s</code> reset latch.</div>
+  </div>
+
+  <div class="table-box span-all">
+    <div class="table-caption">Table II. XSim &amp; Host Verification Summary (<code>9/9</code> Core + <code>6/6</code> Board-Top + <code>15/15</code> Host)</div>
+    <table class="ieee">
+      <thead>
+        <tr><th>Suite / Test</th><th>Verified Scope &amp; Measured Phase 2 Result</th><th class="ctr">Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>tb_early_exit_cnn</code> S1</td><td>10-img golden (<code>4,096 B</code> FM &amp; <code>64 B</code> CAM); <code>0</code> <code>!nz_valid_r</code> bubbles; <code>OP_RES_ADD=514</code> cyc; <code>PC=3</code> skip; <code>CAM=4,420</code> cyc</td><td class="ctr"><b>PASS</b></td></tr>
+        <tr><td><code>tb_early_exit_cnn</code> S2&ndash;S4</td><td><code>IMG 4</code> Zero-Skip (<code>233,211&rarr;168,862</code> cyc, <b>&minus;27.6%</b>); TTA 2-XOR un-flip; <code>89 B</code> Compact (<code>46.3&times;</code> smaller)</td><td class="ctr"><b>PASS</b></td></tr>
+        <tr><td><code>tb_early_exit_cnn</code> S5&ndash;S9</td><td>SPI0/UART E2E; <code>0x5AB5</code> THR; Suite 8a <code>!busy</code> (<code>0/16</code>); Suite 8b <code>0x5AC5</code> ISA; WS2812B Deer Red</td><td class="ctr"><b>PASS</b></td></tr>
+        <tr><td><code>tb_zero7_top</code> S1&ndash;S4</td><td><code>1'bz</code> MISO; <code>20 MHz</code> SPI0 Compact <code>89 B</code> &amp; Full <code>4,121 B</code> (<code>IMG 4</code>, <code>0</code> errs); <code>CS_N</code> abort recovery</td><td class="ctr"><b>PASS</b></td></tr>
+        <tr><td><code>tb_zero7_top</code> S5&ndash;S6</td><td>WS2812B-V5 (<code>300/650/1250 ns</code>, <code>300.9 &mu;s</code>) + <code>low_conf</code> <code>0x040404</code>; <code>CLKS_PER_BIT=1215</code> UART E2E</td><td class="ctr"><b>PASS</b></td></tr>
+        <tr><td><code>test_rpi5_ezo_guard.py</code></td><td><code>15/15</code> host tests (<code>(b-128)&amp;0xFF</code>, <code>4,121 B</code> Full FM, crop, <code>low_conf</code> gate, <code>DATA_READY</code> retry); <code>ruff</code> clean</td><td class="ctr"><b>PASS</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>IV. XC7S25 Implementation, Accuracy &amp; BBox IoU</h2>
+  <h3>A. Dual-Board 140.0 MHz Signoff &amp; SAIF Fanless Power</h3>
+  <p>Table III reports Vivado 2026.1 post-route results for <code>zero7_top</code> on <code>xc7s25csga225-1</code> and <code>zybo_top</code> on <code>xc7z010clg400-1</code> at <code>140.0 MHz</code>. Pinout keeps <code>ee_enable &rarr; C9</code>, <code>data_ready &rarr; D8</code>, and active <code>spi_miso</code> STA (<code>A7</code>, <code>SLEW FAST</code>). On ZERO7, timing closes at <code>WNS = +0.063 ns</code> (<b><code>141.24 MHz</code></b> Fmax) and <code>WHS = +0.029 ns</code> across <code>32,508</code> endpoints (4-level WB critical path, <code>6.876 ns</code>), with <code>0</code> DRC errors, <code>0 REQP-1839/1840</code>, <code>0 DPIP-1</code>, <code>0</code> methodology errors/critical warnings, and <code>0</code> Unsafe/Unknown CDC (<code>3</code> Safe). Annotated with a <code>6,500 &mu;s</code> XSim <code>tb_zero7_top</code> SAIF (Suites 1&ndash;3, <code>5,533/29,513</code> nets) under fanless ZERO7 conditions (<code>0 LFM</code>, no heatsink, <code>25.0 &deg;C</code> ambient), total power is <b><code>0.391 W</code></b> (<code>0.326 W</code> dyn + <code>0.065 W</code> stat, <code>ThetaJA = 12.0 &deg;C/W</code>, <code>Tj = 29.7 &deg;C</code>, <code>Medium</code> conf.).</p>
+
+  <div class="table-box">
+    <div class="table-caption">Table III. Vivado 2026.1 Post-Route Summary (@ <code>140.0 MHz</code>)</div>
+    <table class="ieee">
+      <thead>
+        <tr><th style="width:28%;">Metric / Resource</th><th style="width:29%;">Used / Value</th><th class="num" style="width:22%;">Avail. / Spec</th><th class="num" style="width:21%;">Util. / Margin</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Slice LUTs (Logic / LUTRAM)</td><td><code>9,253</code> (<code>8,996</code> / <code>252</code>)</td><td class="num"><code>14,600</code></td><td class="num"><b>63.38%</b></td></tr>
+        <tr><td>Slice Registers (FFs)</td><td><code>9,578</code> (<code>0</code> latches)</td><td class="num"><code>29,200</code></td><td class="num"><b>32.80%</b></td></tr>
+        <tr><td>Block RAM (<code>41</code> R36 + <code>3</code> R18)</td><td><code>42.5</code> BRAM36 tiles</td><td class="num"><code>45</code></td><td class="num"><b>94.44%</b></td></tr>
+        <tr><td>DSP48E1 (64 MACs/cyc)</td><td><code>32</code> DSP48E1</td><td class="num"><code>80</code></td><td class="num"><b>40.00%</b></td></tr>
+        <tr><td>Timing (<code>140.0 MHz</code>)</td><td><b><code>141.24 MHz</code> Fmax</b></td><td class="num"><code>7.143 ns</code></td><td class="num nowrap"><b>WNS +0.063 ns</b></td></tr>
+        <tr><td>Hold / Pulse (<code>32,508</code> ep)</td><td><code>0</code> failing endpoints</td><td class="num nowrap"><code>WPWS +2.321 ns</code></td><td class="num nowrap"><b>WHS +0.029 ns</b></td></tr>
+        <tr><td>DRC &amp; DSP Warnings</td><td><code>0</code> Errors, <span class="nowrap"><code>0 REQP-1839/1840</code></span></td><td class="num nowrap"><b><code>0 DPIP-1</code></b></td><td class="num"><b>Bit-Clean</b></td></tr>
+        <tr><td>SAIF Fanless Power (<code>0 LFM</code>)</td><td><b><code>0.391 W</code></b> (<code>0.326</code> dyn / <code>0.065</code> st)</td><td class="num nowrap"><code>29.7 &deg;C</code> Tj</td><td class="num"><code>Medium</code> conf.</td></tr>
+        <tr><td>Method. / CDC (<code>xc7s25</code>)</td><td><code>0</code> Method err/crit</td><td class="num nowrap"><b><code>0</code> Unsafe CDC</b></td><td class="num"><code>3</code> Safe paths</td></tr>
+        <tr><td>Zybo Z7-10 (<code>xc7z010</code>, <code>140M</code>)</td><td><code>9,001</code> LUTs (<code>51.14%</code>), <code>0.565 W</code></td><td class="num nowrap"><code>140.28 MHz</code></td><td class="num nowrap"><b>WNS +0.014 ns</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>B. Official Test Accuracy, BBox IoU &amp; E2E Throughput</h3>
+  <p>Table IV summarizes official test accuracy and core cycles at <code>140.0 MHz</code> (<code>EE_THR=68</code>, <code>TTA_THR=264</code>). Per-class 3-tier accuracy is <code>84.50 / 90.10 / 93.10 / 95.20%</code> on CIFAR-4 and <code>77.25 / 72.75 / 89.25 / 86.38%</code> on STL-10 (<code>Dog</code> +<code>11.13%</code> vs. Phase 1). On CIFAR-4, 3-tier execution averages <code>159,913</code> cycles (<code>1.142 ms</code> / <code>875 FPS</code>), beating Deep-only (<code>170,424</code> cycles) by <code>6.2%</code>. On STL-10, <code>28.66%</code> TTA raises weighted latency to <code>186,636</code> cycles (<code>1.333 ms</code> / <code>750 FPS</code>, <code>+9.5%</code> vs. Deep-only) for <code>+1.75%</code> accuracy.</p>
+
+  <div class="table-box">
+    <div class="table-caption">Table IV. Official Test Accuracy &amp; Core Latency (<code>EE_THR=68</code>, <code>TTA_THR=264</code>)</div>
+    <table class="ieee">
+      <thead>
+        <tr><th>Benchmark (Split)</th><th class="num">EE-Only</th><th class="num">Deep</th><th class="num">3-Tier</th><th class="num">Fast / TTA</th><th class="num">Avg Cycles (Core)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>CIFAR-4 (<code>4,000</code>)</td><td class="num">86.33%</td><td class="num">89.15%</td><td class="num"><b>90.72%</b></td><td class="num nowrap">54.0 / 17.1%</td><td class="num nowrap"><b>159,913</b> (875 FPS)</td></tr>
+        <tr><td>STL-10 (<code>3,200</code>)</td><td class="num">76.75%</td><td class="num">79.66%</td><td class="num"><b>81.41%</b></td><td class="num nowrap">42.3 / 28.7%</td><td class="num nowrap"><b>186,636</b> (750 FPS)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Evaluating on <code>3,662</code> valid held-out Oxford-IIIT Pet trimap masks (<code>annotations/test.txt</code>, <code>86.13%</code> Pet accuracy, <code>0.0%</code> zero-CAM), <code>cam_shift=5</code> yields <code>0.5871</code> fg mIoU (<code>71.63% &ge;0.5</code>) with <code>25.06%</code> <code>0xFF</code> pixel saturation (<code>99.89%</code> imgs), <code>cam_shift=6</code> yields <code>0.4869</code> mIoU (<code>15.16%</code> sat), and exported <code>cam_shift=7</code> cuts <code>0xFF</code> pixel saturation <code>3.77&times;</code> to <code>6.64%</code> (<code>59.80%</code> imgs, <code>0.3888</code> fg mIoU). Table V separates core compute from wire-speed E2E I/O throughput.</p>
+
+  <div class="table-box">
+    <div class="table-caption">Table V. Core Compute vs. End-to-End Host I/O Throughput</div>
+    <table class="ieee">
+      <thead>
+        <tr><th>Operating Mode / Link</th><th class="ctr">Payload</th><th class="num">Throughput</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Core Compute (Fast / Deep / TTA)</td><td class="ctr nowrap">Internal</td><td class="num nowrap"><b>1,395 / 822 / 424 FPS</b></td><td><code>0.717</code> / <code>1.217</code> / <code>2.360 ms</code></td></tr>
+        <tr><td>Core Avg (CIFAR-4 / STL-10)</td><td class="ctr nowrap">Internal</td><td class="num nowrap"><b>875 / 750 FPS</b></td><td><code>1.142</code> / <code>1.333 ms</code> avg</td></tr>
+        <tr><td>RPi 5 SPI0 @ <code>20 MHz</code> (Compact)</td><td class="ctr nowrap"><code>89 B</code></td><td class="num nowrap"><b>~415 FPS</b></td><td>Wire-speed C4 (<code>~504</code> Fast / <code>~384</code> STL)</td></tr>
+        <tr><td>RPi 5 SPI0 @ <code>10 MHz</code> (Compact)</td><td class="ctr nowrap"><code>89 B</code></td><td class="num nowrap">~265 FPS</td><td>Fallback jumper SI rate</td></tr>
+        <tr><td>UART @ <code>115,200 bps</code> (Compact / Full)</td><td class="ctr nowrap"><code>89 / 4,121 B</code></td><td class="num nowrap">~3.63 / ~1.60 FPS</td><td>Debug / Zybo WebSerial</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pending-box">
+    <div class="pending-title">[PENDING PHYSICAL ZERO7 BOARD ARRIVAL] &mdash; Bench Verification Queue</div>
+    <p style="margin-bottom:2pt; font-size:7.8pt;">Board-less RTL, XSim (<code>9/9 + 6/6</code>), and Vivado post-route (<code>zero7_top_xc7s25.bit</code>) are complete. Physical bring-up checks queued upon Gigafirm ZERO7 hardware arrival:</p>
+    <ul style="font-size:7.6pt; margin-bottom:2pt;">
+      <li><b>Reset Polarity (<code>R4</code>) &amp; LED (<code>N1</code>):</b> Verify <code>RST_ACTIVE_LOW = 1</code> polarity and <code>3.3V</code> LVCMOS drive vs. <code>5V</code> WS2812B-V5 <code>V<sub>IH</sub></code> (<code>3.5 V</code>).</li>
+      <li><b>SPI0 SI &amp; Power:</b> Scope <code>20 MHz</code> SPI0 lines (<code>A6/A7/A8/D9/D8</code>), measure USB watt-meter power, and log fanless steady-state thermal behavior.</li>
+    </ul>
+    <div class="photo-slot">
+      <b>[PHYSICAL ZERO7 BOARD PHOTO SLOT &mdash; PENDING PHYSICAL ZERO7 BOARD ARRIVAL]</b>
+      <span>Reserve for post-bring-up Gigafirm ZERO7 + Raspberry Pi 5 bench setup photograph.</span>
+    </div>
+  </div>
+
+  <h2>V. Conclusion</h2>
+  <p>Ezo-Guard v4 (Phase 2) scales its 64-bit Residual Layer-ISA CNN to 64 channels (<code>115.28 KB</code> weights in <code>42.5/45</code> BRAM36) and closes <code>140.0 MHz</code> (<code>141.24 MHz</code> Fmax, <code>WNS +0.063 ns</code>) on Spartan-7 <code>XC7S25CSGA225-1</code> with <code>0</code> DRC errors, <code>0 REQP-1839/1840</code>, and <code>0 DPIP-1</code> warnings, achieving <code>90.72%</code> CIFAR-4 and <code>81.41%</code> STL-10 accuracy.</p>
+
+  <h2>References</h2>
+  <ol class="refs">
+    <li>M. Sandler, A. Howard, M. Zhu, A. Zhmoginov, and L.-C. Chen, &ldquo;MobileNetV2: Inverted Residuals and Linear Bottlenecks,&rdquo; in <i>Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)</i>, Salt Lake City, UT, USA, Jun. 2018, pp. 4510&ndash;4520.</li>
+    <li>AMD Xilinx, &ldquo;Deep Learning with INT8 Optimization on Xilinx Devices,&rdquo; White Paper WP486, v1.0.1, Apr. 2017.</li>
+    <li>S. Teerapittayanon, B. McDanel, and H. T. Kung, &ldquo;BranchyNet: Fast Inference via Early Exiting from Deep Neural Networks,&rdquo; in <i>Proc. 23rd Int. Conf. Pattern Recognition (ICPR)</i>, Cancun, Mexico, Dec. 2016, pp. 2464&ndash;2469.</li>
+    <li>B. Zhou, A. Khosla, A. Lapedriza, A. Oliva, and A. Torralba, &ldquo;Learning Deep Features for Discriminative Localization,&rdquo; in <i>Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR)</i>, Las Vegas, NV, USA, Jun. 2016, pp. 2921&ndash;2929.</li>
+    <li>AMD Xilinx, &ldquo;7 Series DSP48E1 Slice User Guide,&rdquo; UG479, v1.10, Mar. 2018.</li>
+    <li>AMD Xilinx, &ldquo;7 Series FPGAs Memory Resources User Guide,&rdquo; UG473, v1.14, Jul. 2019.</li>
+  </ol>
+
+</div>
+
+</body>
+</html>

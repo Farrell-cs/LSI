@@ -1,8 +1,8 @@
 ## Digilent Zybo Z7-10 (xc7z010clg400-1) Board Constraints
 ## 100% PL-Only Early-Exit CNN Accelerator (Zero Zynq PS7 dependencies)
 ##
-## Clock:  125 MHz PL oscillator on K17 (period = 8.000 ns)
-## UART:   115,200 bps 8N1 on Pmod JE (CLKS_PER_BIT = 1085 -> 0.006% error)
+## Clock:  125 MHz PL oscillator on K17 (period = 8.000 ns) -> MMCM 140.0 MHz sys_clk
+## UART:   115,200 bps 8N1 on Pmod JE (CLKS_PER_BIT = 1215 @ 140 MHz -> 0.02% error)
 ##         Pinout matches Digilent Pmod USBUART (Type 4):
 ##           JE Pin 2 (W16) = Pmod RXD <- FPGA uart_tx
 ##           JE Pin 3 (J15) = Pmod TXD -> FPGA uart_rx

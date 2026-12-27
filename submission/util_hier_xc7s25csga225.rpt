@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
-| Date         : Thu Dec 24 09:37:44 2026
+| Date         : Sun Dec 27 09:11:53 2026
 | Host         : farrell running 64-bit major release  (build 9200)
 | Command      : report_utilization -hierarchical -file C:/Users/farre/Documents/S1/Projects/CNN/vivado/util_hier_xc7s25csga225.rpt
 | Design       : zero7_top
@@ -22,20 +22,21 @@ Table of Contents
 +--------------------+--------------------+------------+------------+---------+------+------+--------+--------+------------+
 |      Instance      |       Module       | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
 +--------------------+--------------------+------------+------------+---------+------+------+--------+--------+------------+
-| zero7_top          |              (top) |       6790 |       6650 |     140 |    0 | 7107 |     21 |      2 |         32 |
-|   (zero7_top)      |              (top) |         10 |         10 |       0 |    0 |    4 |      0 |      0 |          0 |
-|   u_cnn            | early_exit_cnn_top |       6780 |       6640 |     140 |    0 | 7103 |     21 |      2 |         32 |
-|     (u_cnn)        | early_exit_cnn_top |        162 |        118 |      44 |    0 |  361 |     19 |      2 |          0 |
-|     u_conv         |    conv_layer_ctrl |       5231 |       5135 |      96 |    0 | 5574 |      2 |      0 |         32 |
-|       (u_conv)     |    conv_layer_ctrl |        813 |        813 |       0 |    0 |  834 |      0 |      0 |          0 |
-|       u_lb         |  line_buffer_4bank |        465 |        369 |      96 |    0 |    2 |      2 |      0 |          0 |
-|       u_mac        |      mac_array_2px |       3332 |       3332 |       0 |    0 | 4362 |      0 |      0 |         32 |
-|       u_wb         |      wb_postproc_8 |        623 |        623 |       0 |    0 |  376 |      0 |      0 |          0 |
-|     u_head         |    early_exit_head |       1001 |       1001 |       0 |    0 | 1007 |      0 |      0 |          0 |
-|     u_spi_slave    |          spi_slave |         63 |         63 |       0 |    0 |   36 |      0 |      0 |          0 |
-|     u_streamer     |    result_streamer |        268 |        268 |       0 |    0 |   85 |      0 |      0 |          0 |
-|       (u_streamer) |    result_streamer |        231 |        231 |       0 |    0 |   54 |      0 |      0 |          0 |
-|     u_uart_rx      |            uart_rx |         60 |         60 |       0 |    0 |   40 |      0 |      0 |          0 |
+| zero7_top          |              (top) |       9253 |       8996 |     252 |    5 | 9578 |     41 |      3 |         32 |
+|   (zero7_top)      |              (top) |          2 |          2 |       0 |    0 |    9 |      0 |      0 |          0 |
+|   u_cnn            | early_exit_cnn_top |       9207 |       8950 |     252 |    5 | 9497 |     41 |      3 |         32 |
+|     (u_cnn)        | early_exit_cnn_top |        519 |        475 |      44 |    0 |  697 |     39 |      1 |          0 |
+|     u_conv         |    conv_layer_ctrl |       6028 |       5831 |     192 |    5 | 6622 |      2 |      0 |         32 |
+|       (u_conv)     |    conv_layer_ctrl |       1336 |       1336 |       0 |    0 | 1478 |      0 |      0 |          0 |
+|       u_lb         |  line_buffer_4bank |        460 |        268 |     192 |    0 |    3 |      2 |      0 |          0 |
+|       u_mac        |      mac_array_2px |       3221 |       3219 |       0 |    2 | 4365 |      0 |      0 |         32 |
+|       u_wb         |      wb_postproc_8 |       1014 |       1011 |       0 |    3 |  776 |      0 |      0 |          0 |
+|     u_head         |    early_exit_head |       2072 |       2056 |      16 |    0 | 1955 |      0 |      2 |          0 |
+|     u_spi_slave    |          spi_slave |         51 |         51 |       0 |    0 |   45 |      0 |      0 |          0 |
+|     u_streamer     |    result_streamer |        466 |        466 |       0 |    0 |  138 |      0 |      0 |          0 |
+|       (u_streamer) |    result_streamer |        418 |        418 |       0 |    0 |  107 |      0 |      0 |          0 |
+|     u_uart_rx      |            uart_rx |         75 |         75 |       0 |    0 |   40 |      0 |      0 |          0 |
+|   u_ws2812         |     ws2812b_driver |         44 |         44 |       0 |    0 |   72 |      0 |      0 |          0 |
 +--------------------+--------------------+------------+------------+---------+------+------+--------+--------+------------+
 * Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
 

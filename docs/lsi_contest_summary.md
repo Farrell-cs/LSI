@@ -1,110 +1,101 @@
-# Hardware-Portable Programmable Layer-ISA INT8 Early-Exit CNN with Live CAM
+# Ezo-Guard v4 (Phase 2): Programmable Residual Layer-ISA INT8 Anytime Early-Exit CNN Accelerator
 
-**30th LSI Design Contest in Hokkaido — Technical Summary**  
-Primary Target: Gigafirm ZERO7 (`xc7s25csga225-1`, AMD Spartan-7)  
-Prototype Target: Digilent Zybo Z7-10 (`xc7z010clg400-1`, PL-only)  
-Task: 4-Class Image Classification (Cat, Dog, Deer, Horse) with Real-Time Spatial X-Ray CAM
-
----
-
-## 1. Overview and Architectural Originality
-
-This design is a 100% Programmable Logic (PL) INT8 convolutional neural network (CNN) accelerator built around a **64-bit Programmable Layer-ISA** (`16 x 64-bit` microcode store), **2-pixel shared-weight WP486 Dual-INT8 SIMD** (`64 MACs/cycle` in `32 DSP48E1`), **broadcast scalar zero-skipping**, and a **unified `8x8x32` Class Activation Map (CAM)** interface. Think of it like a tiny assembly line controlled by a mini-CPU whose instructions are whole neural-network layers: clear animal photos exit early after `conv3` with `97.2%` precision on CIFAR-4, while harder photos continue through hybrid dense + depthwise-separable layers.
-
-Five hardware decisions keep the design fast, compact, and portable across 7-series FPGAs:
-
-- **64-Bit Programmable Layer-ISA (`prog_mem`, `16 x 64b`)**: Supports `CONV3X3`, `DW3X3`, `PW1X1`, `GAP_FC`, `BRANCH_EE`, and `HALT`, reloadable live over SPI0/UART (`0x5A 0xC5`) without re-synthesizing — directly addressing the contest theme ("any number of layers").
-- **2-Pixel Shared-Weight WP486 SIMD (`64 INT8 MACs/cyc`)**: Packing two signed INT8 operands into each of `32 DSP48E1` slices (`40%` of the 80-DSP cap) doubles throughput per DSP with zero extra weight BRAM.
-- **4-Lane 2-Stage Pipelined Write-Back (`wb_postproc_8.v`)**: Moving ReLU, rounding shift, clamping, and fused `2x2` MaxPooling into a shared 4-lane pipeline cut `u_wb` from `2,254` to **`623 LUTs` (`-72.4%`)** and closed **`100.0 MHz`** on both boards.
-- **Broadcast Scalar Zero-Skipping (`0x5A 0xD5`)**: A 1-bit non-zero bitmask skips all 32/64 MACs when a broadcasted input activation is zero after ReLU, saving **`22.9%`** cycles on `IMG 5` (`115,096 -> 88,710`) with zero accuracy loss.
-- **Unified `8x8x32` CAM & Dual-Transport I/O**: Both exits share one GAP+FC head and one `2,065`-byte packet streamer over **20 MHz RPi SPI0** (`A6/A7/A8/D9`, ~`1.2 ms` RX / `0.83 ms` TX) with **115,200 bps UART** fallback (`B6/C7`).
+**30th LSI Design Contest in Hokkaido — Technical Summary Report**  
+**Contest Category:** Class 1 (Image Classification: 4 classes `cat`/`dog`/`deer`/`horse`, `32x32` input) — **Level 3** (`XC7S25CSGA225-1` synthesis required)  
+**Target Hardware:** Gigafirm ZERO7 Spartan-7 (`xc7s25csga225-1` + Raspberry Pi 5 over `20 MHz` SPI0) and Digilent Zybo Z7-10 (`xc7z010clg400-1`), 100% PL-only Verilog-2001 @ **`140.0 MHz`**
 
 ---
 
-## 2. Quantized Model, Unbiased Full-Test Accuracy, and Pareto Policy
+## 1. Executive Summary
 
-The 8-layer hybrid network (`conv1–conv4` standard `3x3`, `dw5/pw5` and `dw6/pw6` depthwise-separable) uses **strictly public datasets** with zero test leakage: official CIFAR-10 4-class (`19,000` train / `1,000` val / **`4,000` untouched test**), STL-10 4-class real photos (`1,800` train / `200` val / **`3,200` untouched test**, bilinear `96x96 -> 32x32`), and Oxford-IIIT Pet `trainval` (`3,680` public cat/dog photos balanced 25/25/25/25 during training only). After Cross-Layer Equalization (`87.10% -> 87.10%`) and Quantization-Aware Training (QAT), the default threshold (`EE_THRESHOLD = 34`) is selected strictly on the validation split. A ResNet-18 teacher-student knowledge distillation ablation (`train_kd_v3.py`, teacher val `95.00%` CIFAR-4 / `85.50%` STL-10) reached `88.28%` Deep / `87.98%` Combined on CIFAR-4 (`61.20%` EE) but dipped slightly on real-photo STL-10 (`75.38%` vs `75.91%`), so the Run 2 model below was kept for maximum real-photo generalization.
+Ezo-Guard v4 (Phase 2) is a 100% programmable-logic (PL-only) INT8 Convolutional Neural Network (CNN) accelerator built for real-time 4-class wildlife classification on the ZERO7 Spartan-7 (`xc7s25csga225-1`) FPGA at **`140.0 MHz`**. Using a **32-entry programmable Residual Layer-ISA** (`PC 0..16`), the accelerator scales the deep backbone to **64 channels** (`115.28 KB` weights, `1,184` biases in `42.5/45` BRAM36 tiles) while keeping a **3-tier anytime execution engine**: easy frames exit after 3 shared convolutions (`100,343` cycles / `0.717 ms`), harder frames run two `64`-channel MobileNetV2 inverted residual blocks (`170,424` cycles / `1.217 ms`), and ambiguous frames trigger a hardware 2-XOR horizontal-flip test-time augmentation (TTA) pass (`330,449` cycles / `2.360 ms`).
 
-| PC | Layer | Opcode | Shape (`in -> out`) | Pool | `src -> dst` | Weights (`w_base`, words) | Shift | ReLU Zeros (C4 / STL) |
-|---:|---|---|---|---|---|---:|---:|---:|
-| 0 | `conv1` | `CONV3X3` | `32x32x3 -> 16x16x32` | 1 | `img -> fm_a` | `0` (`27` w / `864 B`) | `>> 7` | 0.55% / 0.57% |
-| 1 | `conv2` | `CONV3X3` | `16x16x32 -> 8x8x32` | 1 | `fm_a -> fm_b` | `27` (`288` w / `9,216 B`) | `>> 7` | 40.24% / 38.29% |
-| 2 | `conv3` | `CONV3X3` | `8x8x32 -> 8x8x32` | 0 | `fm_b -> fm_a` | `315` (`288` w / `9,216 B`) | `>> 8` | 49.98% / 49.52% |
-| 3 | `fc_ee` | `GAP_FC` | `8x8x32 -> 4` | — | `fm_a -> fc_ee` | `128 B` FC | `>> 5` | — |
-| 4 | — | `BRANCH_EE` | `target_pc = 11` | — | `margin >= 34` | — | — | — |
-| 5 | `conv4` | `CONV3X3` | `8x8x32 -> 8x8x64` | 0 | `fm_a -> fm_b` | `603` (`576` w / `18,432 B`) | `>> 7` | **81.41% / 80.71%** |
-| 6 | `dw5` | `DW3X3` | `8x8x64 -> 8x8x64` | 0 | `fm_b -> fm_a` | `1179` (`18` w / `576 B`) | `>> 7` | 51.66% / 52.03% |
-| 7 | `pw5` | `PW1X1` | `8x8x64 -> 8x8x96` | 0 | `fm_a -> fm_b` | `1197` (`192` w / `6,144 B`) | `>> 7` | 56.89% / 56.90% |
-| 8 | `dw6` | `DW3X3` | `8x8x96 -> 8x8x96` | 0 | `fm_b -> fm_a` | `1389` (`27` w / `864 B`) | `>> 7` | 62.21% / 61.87% |
-| 9 | `pw6` | `PW1X1` | `8x8x96 -> 8x8x32` | 0 | `fm_a -> fm_b` | `1416` (`96` w / `3,072 B`) | `>> 7` | 63.68% / 63.11% |
-| 10 | `fc_deep` | `GAP_FC` | `8x8x32 -> 4` | — | `fm_b -> fc_deep` | `128 B` FC | `>> 5` | — |
-| 11–15 | — | `HALT` | Stream `8x8x32` FM | — | — | **Total: `48,640 B`** | Int-Only | — |
+Trained with a fine-tuned **`ConvNeXt-Tiny`** teacher (`98.20%` Val CIFAR-4 / `95.50%` Val STL-10), Stage 3 QAT KD, EMA, MixUp/CutMix, and `ev_vcf`/`ev_vsf` validation-tuned thresholds (`DEF_EE_THR = 68`, `DEF_TTA_THR = 264`), Ezo-Guard v4 achieves **90.72%** on full CIFAR-4 (`4,000` images, `+2.10%` vs Phase 1) and **81.41%** on the **STL-10 official test split (`3,200` real photos)** (`+4.79%` vs Phase 1, with `Dog` up `+11.13%` to `72.75%`). On `3,662` held-out Oxford-IIIT Pet trimap images, `cam_shift=7` reduces `0xFF` CAM pixel saturation `3.77x` (`25.06% -> 6.64%`, `0.3888` fg mIoU, `0.0%` zero-CAM).
 
-| Dataset (Untouched Official Test Split) | INT8 EE-Only | INT8 Deep-Only | INT8 Combined (`THR=34`) | Early-Exit Rate | EE-Taken Acc | Per-Class (`cat/dog/deer/horse`) |
-|---|---:|---:|---:|---:|---:|---|
-| **CIFAR-4 Full Test** (`4,000` imgs) | 82.75% | 87.22% | **87.12%** (-0.10% drop) | **52.62%** | **97.20%** | `81.30% / 85.00% / 90.80% / 91.40%` |
-| **STL-10 Real Photos** (`3,200` imgs) | 72.59% | 75.91% | **75.91%** (0.00% drop) | **43.72%** | **90.71%** | `73.00% / 63.25% / 85.12% / 82.25%` |
-
-| Runtime `EE_THRESHOLD` | CIFAR-4 Exit | CIFAR-4 Acc | STL-10 Exit | STL-10 Acc | CIFAR-4 Avg Cycles (`100 MHz`) | Avg Speedup |
-|---:|---:|---:|---:|---:|---:|---:|
-| **0** (Always Fast) | 100.00% | 82.75% | 100.00% | 72.59% | `59,057` (`0.591 ms`) | **1.44x** |
-| **16** (High Speed) | 75.8% | 86.67% | 69.4% | 75.34% | `65,314` (`0.653 ms`) | 1.30x |
-| **24** (Fast-Balanced) | 65.3% | 87.02% | 56.7% | 75.69% | `68,030` (`0.680 ms`) | 1.25x |
-| **34 (Default)** | **52.62%** | **87.12%** | **43.72%** | **75.91%** | **`71,308` (`0.713 ms`)** | **1.19x** |
-| **44** (Conservative) | 41.3% | 87.17% | 32.3% | 75.84% | `74,234` (`0.742 ms`) | 1.14x |
-| **32767** (Deep Only) | 0.00% | 87.22% | 0.00% | 75.91% | `84,914` (`0.849 ms`) | 1.00x |
+Post-route Vivado 2026.1 results on `xc7s25csga225-1` (`zero7_top` @ `140.0 MHz`) use **`9,253` LUTs (`63.38%`)**, **`9,578` FFs (`32.80%`)**, **`32` DSP48E1 (`40.00%`)**, and **`42.5/45` BRAM36 (`94.44%`)**, closing timing at **`WNS = +0.063 ns`** (**`Fmax = 141.24 MHz`**), **`WHS = +0.029 ns`**, **`0` DRC errors**, **`0` `REQP-1839/1840`**, **`0` `DPIP-1`** warnings, **`0` methodology errors**, **`0` Unsafe/Unknown CDC**, and **`0.391 W`** SAIF-annotated fanless power (`29.7 °C` Tj, `0 LFM`). The secondary Zybo Z7-10 (`xc7z010clg400-1`) PL-only build also closes `140.0 MHz` (`WNS = +0.014 ns` / `140.28 MHz`, `9,001` LUTs, `0.565 W`).
 
 ---
 
-## 3. RTL Microarchitecture and Dataflow
+## 2. Four Architectural Pillars
 
-Figure 1 shows the top-level PL architecture (`zero7_top` / `zybo_top` wrapping `early_exit_cnn_top`). A dual-transport command parser handles `0x5A 0xA5` image load (`!busy`-guarded), `0x5A 0xB5` INT16 LE threshold override, `0x5A 0xC5` live 64-bit ISA reload (`!busy`-guarded), and `0x5A 0xD5` runtime zero-skip control.
+Think of the accelerator like a highway checkpoint with three lanes and an automated spotlight: clear photos take the express lane, crowded scenes take the deep lane, and near-ties get a quick mirrored second look before the chip stamps a bounding box and updates the status LED.
 
-[INSERT_FIG_1]
-
-Figure 2 shows the programmable Layer-ISA execution FSM. `PC=0..2` execute the shared trunk (`conv1–3`), `PC=3..4` run the Early-Exit `GAP_FC` head and `BRANCH_EE` comparator, jumping directly to `PC=11` (`HALT` + `2,065 B` stream) on confident frames or continuing through `PC=5..10` (`conv4`, `dw5/pw5`, `dw6/pw6`, `fc_deep`).
-
-[INSERT_FIG_2]
-
-Figure 3 shows the streaming memory and compute datapath. Four Even/Odd 64-bit line-buffer banks (`2 RAMB36E1`) with a `96 LUTRAM` non-zero bitmask feed the 2-pixel WP486 `mac_array_2px` (`32 DSP48E1 = 64 MACs/cyc`). Shadowed accumulators hand off to the 4-lane 2-stage `wb_postproc_8` (`623 LUTs`), fusing ReLU, rounding shift, `[0, 127]` clamp, and `2x2` MaxPool write-back.
-
-[INSERT_FIG_3]
+1. **Programmable 64-Ch Residual Layer-ISA (`OP_RES_ADD` + `4 KB fm_skip`)**: Every layer runs as a 64-bit microcode instruction inside `prog_mem[0..31]`. Pipelined `OP_RES_ADD` (`N+2 = 514` cycles for `512` words) with `4 KB` `fm_skip_bram` executes `64->192->64` and `64->256->64` MobileNetV2 IRBs in `115.28 KB` of on-chip weights (`0` extra DSPs). In `mac_array_2px.v`, `32` instantiated `DSP48E1` primitives (`DREG/AREG/ADREG/BREG/MREG/PREG`, `4`-cycle pipe, **`0` `DPIP-1`**) pack two 8-bit weights into each 25-bit pre-adder multiplied by one 8-bit activation (`64` INT8 MACs/cycle).
+2. **Sparsity-Aware QAT + Zero-Bubble Broadcast Zero-Skip**: Controlled `l1_sparsity = 2e-3` ablation preserves `35.5%–73.9%` ReLU sparsity across deep layers. Pre-registered lookahead in `conv_layer_ctrl.v` removes Phase 1's 1-cycle `!nz_valid_r` stall (**`0` bubbles**), cutting single deep frame `IMG 4` execution from `233,211` to `168,862` cycles (**`-27.6%` / `64,349` net cycles saved**, `64,487` skipped taps) bit-exact.
+3. **3-Tier Anytime Confidence Engine with 2-XOR H-Flip TTA (`PC=3` Skip)**: When Tier-1 Fast Exit (`margin >= 68`) is not met, Tier-2 executes both `64`-ch IRBs. If deep margin `< 264`, Tier-3 mirrors input columns (`col_eff = 31 - col`), skips discarded `PC=3` `ee_head` execution in 1 cycle (`tta_pass=1`), averages logits via `(p0 + p1) >>> 1`, and flags `tta_used` and `low_conf`, while `x -> 7 - x` un-flips output CAMs, BBoxes, and feature maps.
+4. **Pipelined Silicon CAM (`cam_shift=7`), 4B BBox & `N1` WS2812B-V5 LED**: `early_exit_head.v` runs 1-ch/cycle pipelined FC and CAM (`4,420` cycles, `0` extra DSPs, `round_off_r` pre-added + `fc_shifted_reg` breaking the Phase 1 18-level critical path) and uses `cam_shift = FC_SHIFT + 2 = 7` to stop `0xFF` plateau saturation. Compact Mode trims telemetry from `4,121 B` (`8x8x64`) to **`89 B`** (`46.3x` smaller). `ws2812b_driver.v` scales cleanly to `140.0 MHz` (`300/650/1250 ns` + `300 us` reset) and gates `low_conf` frames to `0x040404`.
 
 ---
 
-## 4. Verification, Dual-Board Post-Route Signoff, and Live X-Ray Demo
+## 3. Model Architecture & Layer-ISA Schedule
 
-All **7 automated suites** in Vivado 2026.1 XSim (`sim/tb_early_exit_cnn.v`) passed **100% bit-exact**:
+All `118,048 B` (`115.28 KB`) of INT8 weights (`3,673 x 256-bit` conv words = `114.78 KB` + `512 B` FC) and `1,184 x 32-bit` conv biases reside in on-chip BRAM (`ch==8'd0 -> 256`, `b_base >> 1` ISA encoding). Controlled `k=3` ECA ablation showed `without-ECA` (`89.78%` CIFAR-4 / `80.00%` STL-10) beat `with-ECA` (`89.60%` / `79.78%`), so `OP_ECA` was omitted per the `>= +0.5%` gate.
 
-1. **10 Real Golden Images (5 CIFAR-4 + 5 STL-10, Zero-Skip ON)**: `10/10` bit-exact across `pred_class`, `exit_flag`, 40 INT16 logits, `20,480 / 20,480` CAM bytes, and `2,065 B` checksums. Avg Fast Exit: **`59,057` cyc (`0.591 ms` / `1,693 FPS`)**; Avg Deep Path: **`84,914` cyc (`0.849 ms` / `1,178 FPS`)**.
-2. **Zero-Skip OFF vs ON (`IMG 5`)**: `115,096 -> 88,710` cyc (**`-22.9%` / `26,386` cyc saved**), `2,048/2,048` bit-exact.
-3. **20 MHz SPI0 Loopback**: `3,072 B` MOSI -> inference -> `2,065 B` MISO, bit-exact.
-4. **115,200 bps UART Loopback**: `3,072 B` RX -> inference -> `2,065 B` TX, bit-exact.
-5. **Runtime Threshold (`0x5A 0xB5`)**: `+32767` forced `IMG 0` to Deep Path; `0` forced `IMG 5` to Fast Exit.
-6. **`!busy` Corruption Guard**: `0 / 16` `img_bram` bytes corrupted during active inference.
-7. **Dynamic ISA Reload (`0x5A 0xC5`)**: Reprogrammed `PC=4` to `OP_HALT` over SPI0; `IMG 5` halted in `62,331` cyc.
-
-Real post-route Vivado 2026.1 implementation completed cleanly on **BOTH** boards at **`100.0 MHz`** (`0` DRC errors, `0` Bitgen warnings, `0` failing endpoints):
-
-| Resource / Metric | ZERO7 Spartan-7 (`xc7s25csga225-1`) | Zybo Z7-10 (`xc7z010clg400-1`) | Contest Limit |
-|---|---:|---:|---|
-| **Clock (`MMCME2_BASE`)** | **100.0 MHz** (`B13` 20 MHz x 50 / 10) | **100.0 MHz** (`K17` 125 MHz x 8 / 10) | Positive WNS |
-| **Slice LUTs** | **6,790 / 14,600 (46.51%)** *(140 LUTRAM)* | **6,776 / 17,600 (38.50%)** *(140 LUTRAM)* | `<= 14,600` |
-| **Slice Registers (FF)** | **7,107 / 29,200 (24.34%)** | **7,090 / 35,200 (20.14%)** | `<= 29,200` |
-| **DSP48E1 Slices** | **32 / 80 (40.00%)** *(64 MACs/cyc WP486)* | **32 / 80 (40.00%)** | `<= 80` |
-| **Block RAM (`RAMB36` eq.)** | **22 / 45 (48.89%)** *(`21x36 + 2x18`)* | **22 / 60 (36.67%)** *(`21x36 + 2x18`)* | `<= 45` |
-| **Post-Route Timing** | **WNS `+0.338 ns`** (`Fmax 103.5 MHz`), WHS `+0.030 ns` | **WNS `+0.258 ns`** (`Fmax 102.6 MHz`), WHS `+0.020 ns` | Clean closure |
-| **Total Power (vector-less)** | **0.347 W** (`0.285` dyn + `0.063` stat, `26.3 C`) | **0.378 W** (`0.280` dyn + `0.097` stat, `29.4 C`) | Low power |
-| **Verified Bitstream** | `vivado/zero7_top_xc7s25.bit` (`1,242,004 B`) | `vivado/fpga_board_top_zybo_z7.bit` (`2,083,939 B`) | Ready |
-
-For live contest-day judging, the zero-dependency WebSerial X-Ray Dashboard (`dashboard/`) supports arbitrary photo drag-drop/upload and webcam capture (`32x32` RGB -> INT8), live Early-Exit Threshold tuning (`0x5A 0xB5`), live Zero-Skip toggling (`0x5A 0xD5`), stress-test perturbations (Noise / Blur / Occlusion), a live 16-entry `prog_mem` Layer-ISA viewer, and real-time `8x8x32` thermal CAM visualization.
+| PC | Layer | Opcode | Resolution | Channels | Shift | Notes |
+| :---: | :--- | :--- | :---: | :---: | :---: | :--- |
+| 0 | `conv1` | `CONV3X3` | 32x32 -> 16x16 | 3 -> 32 | 7 | Fused 2x2 MaxPool + ReLU (`img -> fm_a`, `8 KB`) |
+| 1 | `conv2` | `CONV3X3` | 16x16 -> 8x8 | 32 -> 64 | 6 | Fused 2x2 MaxPool + ReLU (`fm_a -> fm_b`, `4 KB`) |
+| 2 | `conv3` | `CONV3X3` | 8x8 | 64 -> 64 | 7 | Shared trunk ReLU (`fm_b -> fm_a`, `4 KB`) |
+| 3 | `ee_head` | `GAP_FC` | 8x8 -> 1x1 | 64 -> 4 | 5 | Tier-1 logits (`fc_ee`, skipped in 1 cyc if `tta_pass=1`) |
+| 4 | `ee_gate` | `BRANCH_EE` | — | — | — | If `!tta_pass && margin >= 68` jump to `PC=16` |
+| 5 | `irb1_sv` | `OP_RES_ADD` | 8x8 | 64 | — | `ir[0]=0`: Save `fm_a -> fm_skip` (`514` cyc) |
+| 6 | `irb1_ex` | `PW1X1` | 8x8 | 64 -> 192 | 7 | Expansion + ReLU (`fm_a -> fm_b`, `12 KB`) |
+| 7 | `irb1_dw` | `DW3X3` | 8x8 | 192 -> 192 | 7 | Depthwise 3x3 + ReLU (`fm_b -> fm_a`, `12 KB`) |
+| 8 | `irb1_pr` | `PW1X1` | 8x8 | 192 -> 64 | 7 | Signed linear projection (`relu=0`, `fm_a -> fm_b`, `4 KB`) |
+| 9 | `irb1_ad` | `OP_RES_ADD` | 8x8 | 64 | — | `ir[0]=1`: `clamp(ReLU(fm_skip + fm_b), 0, 127)` (`514` cyc) |
+| 10 | `irb2_sv` | `OP_RES_ADD` | 8x8 | 64 | — | `ir[0]=0`: Save `fm_a -> fm_skip` (`514` cyc) |
+| 11 | `irb2_ex` | `PW1X1` | 8x8 | 64 -> 256 | 7 | Expansion + ReLU (`fm_a -> fm_b`, `16 KB`) |
+| 12 | `irb2_dw` | `DW3X3` | 8x8 | 256 -> 256 | 7 | Depthwise 3x3 + ReLU (`fm_b -> fm_a`, `16 KB`) |
+| 13 | `irb2_pr` | `PW1X1` | 8x8 | 256 -> 64 | 7 | Signed linear projection (`relu=0`, `fm_a -> fm_b`, `4 KB`) |
+| 14 | `irb2_ad` | `OP_RES_ADD` | 8x8 | 64 | — | `ir[0]=1`: `clamp(ReLU(fm_skip + fm_b), 0, 127)` (`514` cyc) |
+| 15 | `deep_head` | `GAP_FC` | 8x8 -> 1x1 | 64 -> 4 | 5 | Tier-2 logits; triggers Tier-3 TTA if `margin < 264` |
+| 16 | `halt` | `HALT` | — | — | — | Compute `64B` CAM (`cam_shift=7`) + `4B` BBox, stream TX, update LED |
 
 ---
 
-## 5. References
+## 4. Quantitative Verification Results
 
-1. Y. Fu, E. Wu, A. Sirasao, S. Attia, K. Khan, and R. Wittig, *Deep Learning with INT8 Optimization on Xilinx Devices (WP486)*, Xilinx White Paper, v1.0.1, Apr. 2017. Available: https://docs.amd.com/v/u/en-US/wp486-deep-learning-int8
-2. S. Teerapittayanon, B. McDanel, and H. T. Kung, "BranchyNet: Fast Inference via Early Exiting from Deep Neural Networks," in *Proc. 23rd Int. Conf. Pattern Recognit. (ICPR)*, Cancun, Mexico, Dec. 2016, pp. 2464–2469. Available: https://arxiv.org/abs/1709.01686
-3. B. Zhou, A. Khosla, A. Lapedriza, A. Oliva, and A. Torralba, "Learning Deep Features for Discriminative Localization," in *Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)*, Las Vegas, NV, USA, Jun. 2016, pp. 2921–2929. Available: https://arxiv.org/abs/1512.04150
-4. A. G. Howard et al., "MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications," *arXiv:1704.04861*, Apr. 2017. Available: https://arxiv.org/abs/1704.04861
-5. Advanced Micro Devices (AMD), *7 Series FPGAs Data Sheet: Overview (DS180)*, v2.6.1, Sep. 2020. Available: https://docs.amd.com/v/u/en-US/ds180_7Series_Overview
+### 4.1 Official Test Accuracy & Oxford-IIIT Pet BBox IoU (`EE_THR = 68`, `TTA_THR = 264`)
+
+| Benchmark | Images | EE-Only | Deep-Only | Combined (No TTA) | 3-Tier Anytime (v4-P2) | Fast Exit Rate | Tier-3 TTA Rate | Per-Class (Cat / Dog / Deer / Horse) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CIFAR-4 Official Test** | 4,000 | 86.33% | 89.15% | 89.18% | **90.72%** | 54.00% | 17.08% | 84.50% / 90.10% / 93.10% / 95.20% |
+| **STL-10 Official Test Split** | 3,200 | 76.75% | 79.66% | 79.75% | **81.41%** | 42.31% | 28.66% | 77.25% / 72.75% / 89.25% / 86.38% |
+
+On `3,662` valid held-out Oxford-IIIT Pet trimaps (`annotations/test.txt`, `86.13%` classification accuracy, `0.0%` zero-CAM images): `cam_shift=5` (`delta=0`) has `0.5871` fg mIoU (`71.63% >= 0.5`) with `25.06%` `0xFF` pixel saturation (`99.89%` imgs); `cam_shift=6` (`delta=1`) has `0.4869` mIoU (`15.16%` sat); exported `cam_shift=7` (`delta=2`) cuts `0xFF` pixel saturation to **`6.64%`** (`59.80%` imgs) with `0.3888` fg mIoU (`28.75% >= 0.5`).
+
+### 4.2 Cycle-Accurate XSim Performance (`140.0 MHz`, `9/9` Core + `6/6` Board-Top Suites)
+
+Both `tb_early_exit_cnn.v` (`9/9` suites 100% bit-exact) and `tb_zero7_top.v` (`6/6` board-top suites: deselected `spi_miso === 1'bz`, `20 MHz` SPI0 Compact `89 B` & Full `4,121 B`, `CS_N` abort recovery, `data_ready`, WS2812B-V5 + `low_conf` `0x040404` LED gating, and `CLKS_PER_BIT=1215` UART) pass with `0` errors.
+
+| Execution Tier / Workload | Measured Cycles | Core Latency @ 140 MHz | Core Throughput | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| **Tier-1 Fast Exit (`IMG 0..3`)** | **100,343** | **0.717 ms** | **1,395 FPS** | `1.70x` vs Deep · `3.29x` vs TTA |
+| **Tier-2 Deep IRB (`IMG 4..6`)** | **170,424** | **1.217 ms** | **822 FPS** | `1.00x` baseline |
+| **Tier-3 H-Flip TTA (`IMG 7..9`)** | **330,449** | **2.360 ms** | **424 FPS** | `0.52x` vs Deep |
+| **3-Tier Weighted Avg (CIFAR-4)** | **159,913** | **1.142 ms** | **875 FPS** | `6.2%` faster & `+1.57%` more accurate than Deep-only |
+| **3-Tier Weighted Avg (STL-10)** | **186,636** | **1.333 ms** | **750 FPS** | `9.5%` slower than Deep-only due to `28.66%` TTA rate |
+
+**End-to-End Host Throughput (Compute + I/O)**: Including `3,074 B` ingress + telemetry egress, `20 MHz` SPI0 (`89 B` Compact) delivers **`~415 FPS`** wire-speed on CIFAR-4 (`~504 FPS` Fast Exit, `~384 FPS` STL-10 avg; `~265 FPS` at `10 MHz` SPI0), whereas `115,200 bps` UART delivers **`~3.63 FPS`** (`89 B` Compact) or **`~1.60 FPS`** (`4,121 B` Full).
+
+### 4.3 Vivado 2026.1 Post-Route Implementation (`140.0 MHz`)
+
+| Target FPGA Board | LUTs | FFs | DSP48E1 | BRAM36 | Timing (`140.0 MHz`) | SAIF / Fanless Power | DRC, Method & CDC |
+| :--- | :---: | :---: | :---: | :---: | :--- | :---: | :--- |
+| **ZERO7 (`xc7s25csga225-1`, Post-Route)** | **9,253 / 14,600 (63.38%)** (`8,996` Logic, `252` LUTRAM) | **9,578 / 29,200 (32.80%)** | **32 / 80 (40.00%)** | **42.5 / 45 (94.44%)** (`41` R36 + `3` R18) | **WNS `+0.063 ns`** (**`141.24 MHz`**) · **WHS `+0.029 ns`** · **WPWS `+2.321 ns`** (`0 / 32,508` failing) | **`0.391 W`** (`0.326` dyn + `0.065` stat, `Tj 29.7 °C`, `0 LFM`, `Medium` conf) | **`0` DRC**, **`0` `REQP-1839/1840`**, **`0` `DPIP-1`**, **`0` Method err**, **`0` Unsafe CDC** |
+| **Zybo Z7-10 (`xc7z010clg400-1`, `-generic` `140 MHz`)** | **9,001 / 17,600 (51.14%)** | **9,490 / 35,200 (26.96%)** | **32 / 80 (40.00%)** | **42.5 / 60 (70.83%)** (`41` R36 + `3` R18) | **WNS `+0.014 ns`** (**`140.28 MHz`**) · **WHS `+0.029 ns`** · **WPWS `+2.000 ns`** (`0 / 32,308` failing) | **`0.565 W`** (`0.464` dyn + `0.101` stat, `Tj 31.5 °C`, `Medium` conf) | **`0` DRC** (`ZPS7-1` only), **`0` `REQP-1839/1840`**, **`0` `DPIP-1`** |
+
+---
+
+## 5. Host Interface, Control Protocol & Live Demo
+
+Both `SPI0` (`20 MHz` Mode 0) and `UART` (`115,200 bps`) share one command parser (`0x5A 0xA5` `3,072 B` image, `0x5A 0xB5` INT16 EE threshold, `0x5A 0xC5` 64-bit ISA reload, `0x5A 0xD5` control flags) and stream `0xAA 0x55` packets (`89 B` Compact or `4,121 B` Full `8x8x64`). `scripts/rpi5_ezo_guard.py` (`15/15` unit tests in `tests/test_rpi5_ezo_guard.py`, `ruff check` clean) and `dashboard/index.html` (`140 MHz`, `64` ch, `cam_shift=7`) are synced to Phase 2.
+
+---
+
+## 6. References
+
+[1] M. Sandler, A. Howard, M. Zhu, A. Zhmoginov, and L.-C. Chen, "MobileNetV2: Inverted Residuals and Linear Bottlenecks," in *Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)*, Salt Lake City, UT, USA, Jun. 2018, pp. 4510–4520. [Online]. Available: https://arxiv.org/abs/1801.04381  
+[2] AMD Xilinx, "Deep Learning with INT8 Optimization on Xilinx Devices," White Paper WP486, v1.0.1, Apr. 2017. [Online]. Available: https://docs.amd.com/v/u/en-US/wp486-deep-learning-int8  
+[3] S. Teerapittayanon, B. McDanel, and H. T. Kung, "BranchyNet: Fast Inference via Early Exiting from Deep Neural Networks," in *Proc. 23rd Int. Conf. Pattern Recognition (ICPR)*, Cancun, Mexico, Dec. 2016, pp. 2464–2469. [Online]. Available: https://arxiv.org/abs/1709.01686  
+[4] B. Zhou, A. Khosla, A. Lapedriza, A. Oliva, and A. Torralba, "Learning Deep Features for Discriminative Localization," in *Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR)*, Las Vegas, NV, USA, Jun. 2016, pp. 2921–2929. [Online]. Available: https://arxiv.org/abs/1512.04150
